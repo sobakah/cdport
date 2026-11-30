@@ -67,6 +67,12 @@ class Front:
         """Raw output of an external tool (cyanrip), as it comes."""
         raise NotImplementedError
 
+    def handoff(self, url: str) -> bool:
+        """The running tool's page is at *url* (lyrembed on a server: cdport
+        knows the address, no output names it). True when this front end
+        switches its tab there."""
+        return False
+
     def wants_pty(self) -> bool:
         """Whether tools should write to a pseudo-terminal; they buffer their
         progress display in a pipe."""
@@ -137,6 +143,9 @@ def tool_output(data: bytes) -> None:
     if _front is not None:
         _front.tool_output(data)
         return
+    # Behind a pipe print() buffers: what it holds goes first, or the
+    # tool's output would come out above the lines written before it.
+    sys.stdout.flush()
     sys.stdout.buffer.write(data)
     sys.stdout.flush()
 
@@ -326,6 +335,12 @@ def tool_start(name: str, command: str = "", handoff: bool = False) -> None:
         return
     gap()
     _print(style("╭─ ", "dim") + style(name, "bold") + (style(f"  {command}", "dim") if command else ""))
+
+
+def tool_handoff(url: str) -> bool:
+    """Hand the tab to the running tool's page at *url*, if a front end
+    shows cdport (tool_start with handoff=True); False in the terminal."""
+    return _front is not None and _front.handoff(url)
 
 
 def tool_end(name: str, code: int | None) -> None:

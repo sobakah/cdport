@@ -6,6 +6,18 @@ All notable changes to cdport are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **lyrembed on a server:** with `lyrembed.server` and `lyrembed.server_key`, the lyrics come
+  from a lyrembed running on a NAS that holds your music library. Its lyrics step follows the
+  move into the library, which the server can see; automatic mode shows the server's progress,
+  and interactive mode opens the album on the server's page, which leads back to cdport. An
+  album whose lyrics were interrupted stays among the unfinished albums.
+
+### Fixed
+
+- In a pipe, a tool's output no longer comes out above the lines cdport wrote before it.
+
 ## [1.2.0] — 2026-11-22
 
 ### Added

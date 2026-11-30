@@ -5,6 +5,7 @@ from __future__ import annotations
 import copy
 import json
 import os
+import re
 import sys
 import tempfile
 from pathlib import Path
@@ -69,6 +70,8 @@ DEFAULT_CONFIG: dict[str, Any] = {
     "lyrembed": {
         "path": "",
         "extra_args": [],
+        "server": "",
+        "server_key": "",
     },
     "cyanrip_source_dir": "",
     "cyanrip_build_dir": "",
@@ -148,6 +151,17 @@ SETTING_HELP: dict[str, Any] = {
     "lyrembed": {
         "path": "Path to the lyrembed program. Empty: search PATH, then ~/.local/bin.",
         "extra_args": "More lyrembed options, e.g. [\"--color\", \"never\"].",
+        "server": (
+            "A lyrembed running as a server, e.g. on a NAS that holds the music library: its "
+            "address, such as \"https://nas.local:8443\". Empty: the lyrembed on this computer. With "
+            "a server the lyrics step comes after the move into the library, which the server can "
+            "see; an album kept in the working folder gets its lyrics from the lyrembed here, if "
+            "there is one."
+        ),
+        "server_key": (
+            "cdport's key for that server: a line \"NAME KEY\" in the server's "
+            "LYREMBED_API_KEYS_FILE (see lyrembed's README, \"The network API\")."
+        ),
     },
     "cyanrip_source_dir": (
         "Source checkout of a cyanrip built by cdport (Fedora). Set by the installer; "
@@ -382,6 +396,15 @@ def _value_problems(cfg: dict[str, Any]) -> list[tuple[tuple[str, ...], str]]:
     if scheme and (os.path.isabs(scheme) or scheme.startswith("~")):
         problems.append((("cyanrip", "dir_scheme"),
                          "'cyanrip.dir_scheme' must be relative (it is placed in the working folder)"))
+    server = cfg["lyrembed"]["server"]
+    if server and not re.fullmatch(r"https?://[^/\s]+/?", server):
+        problems.append((("lyrembed", "server"),
+                         "'lyrembed.server' must be an address such as \"https://nas.local:8443\""))
+    elif server and not cfg["lyrembed"]["server_key"]:
+        # Attributed to "server": its default (the lyrembed here) settles it,
+        # an empty key's default would not.
+        problems.append((("lyrembed", "server"),
+                         "'lyrembed.server' needs 'lyrembed.server_key', cdport's key for that server"))
     for tool in ("cyanrip", "lyrembed"):
         if not all(isinstance(a, str) for a in cfg[tool]["extra_args"]):
             problems.append(((tool, "extra_args"), f"'{tool}.extra_args' must contain strings only"))

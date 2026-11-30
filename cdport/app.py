@@ -10,8 +10,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from . import (config, cover, covertool, disc, install, isrc, library, lyrics, musicbrainz, proc, rip,
-               selfupdate, state, tags, tools, ui)
+from . import (config, container, cover, covertool, disc, install, isrc, library, lyrembed_server, lyrics,
+               musicbrainz, proc, rip, selfupdate, state, tags, tools, ui)
 from .config import expand
 from .state import AlbumState
 
@@ -54,6 +54,9 @@ class Session:
     cyanrip_version: str | None = None  # None when cyanrip -h says nothing readable
     lyrembed: str | None = None
     lyrembed_problem: str = ""  # found, but does not start
+    # lyrembed on a server (config lyrembed.server): the lyrics step asks it,
+    # after the album has moved into the library, which is all it sees.
+    lyrembed_server: lyrembed_server.Server | None = None
     page_url: str = ""  # cdport's own page, when it runs on one (web.serve)
     album: AlbumState | None = None  # the album being worked on, for the Ctrl+C message
     # The newest album of any run that got through its steps, so the page's
@@ -223,17 +226,38 @@ def check_tools(session: Session) -> None:
             ui.check("editor", f"{name} not found", False)
 
     if session.lyrembed and (problem := tools.start_problem([session.lyrembed, "--version"])):
-        ui.check("lyrembed", f"{ui.tilde(session.lyrembed)} does not start: {problem}", False)
+        if not cfg["lyrembed"]["server"]:
+            ui.check("lyrembed", f"{ui.tilde(session.lyrembed)} does not start: {problem}", False)
         session.lyrembed, session.lyrembed_problem = None, problem
+    if cfg["lyrembed"]["server"]:
+        check_lyrembed_server(session)
     elif session.lyrembed:
         ui.check("lyrembed", ui.tilde(session.lyrembed), True)
-    else:
+    elif not session.lyrembed_problem:
         ui.check("lyrembed", "not found: the lyrics step is disabled", False,
                  f"To install: {tools.LYREMBED_INSTALL_HINT}")
     offer_self_update(session)
     ui.gap()
     ui.field("Working", ui.tilde(session.work_dir) if session.work_dir else "-")
     ui.field("Library", ui.tilde(session.library_dir) if session.library_dir else "-")
+
+
+def check_lyrembed_server(session: Session) -> None:
+    """lyrembed on a server: asked now, so a wrong address or key shows at
+    the start; the lyrics step asks again whatever this says."""
+    cfg = session.cfg["lyrembed"]
+    server = session.lyrembed_server = lyrembed_server.Server(cfg["server"], cfg["server_key"])
+    here = (f"Here: {ui.tilde(session.lyrembed)}, for albums kept in the working folder."
+            if session.lyrembed else "")
+    try:
+        info = server.info()
+    except lyrembed_server.ServerError as exc:
+        ui.check("lyrembed", str(exc), False,
+                 "The lyrics step tries again; check lyrembed.server and lyrembed.server_key.\n" + here)
+        return
+    ui.check("lyrembed", f"on {server.address} ({info.get('version', '?')})", True,
+             "Lyrics after the move into the library, which it sees as "
+             f"{info['musicFolder']}.\n" + here)
 
 
 class Restart(Exception):
@@ -1106,7 +1130,7 @@ def continue_album(session: Session, album: AlbumState, first: str | None = None
             elif not handlers[step](session, album):
                 return  # the step failed or the user stopped; state stays resumable
             jumped = False
-            step = resume = album.next_step(after=step)
+            step = resume = album.next_step(after=step) or deferred_lyrics(session, album)
         except ui.Jump as jump:
             if jump.target not in ALBUM_TARGETS or jump.target == START:
                 raise
@@ -1225,9 +1249,43 @@ def check_tags(folder: Path) -> bool:
     return False
 
 
-def lyrics_step(session: Session, album: AlbumState) -> bool:
+def in_library(session: Session, album: AlbumState) -> bool:
+    return session.library_dir is not None and _inside(album.folder, session.library_dir)
+
+
+def deferred_lyrics(session: Session, album: AlbumState) -> str | None:
+    """After Finish, the lyrics a server adds once the album is in the
+    library (lyrics_step left them open for that)."""
+    if (session.lyrembed_server is not None and album.is_open("lyrics") and not album.is_open("finish")
+            and in_library(session, album)):
+        return "lyrics"
+    return None
+
+
+def lyrics_step(session: Session, album: AlbumState, local: bool = False) -> bool:
+    """*local*: the lyrembed on this computer even with a server set (an
+    album kept in the working folder, which the server cannot see)."""
+    done = _lyrics_step(session, album, None if local else session.lyrembed_server)
+    if (session.lyrembed_server is not None and not local and not album.is_open("lyrics")
+            and not album.is_open("finish") and in_library(session, album)):
+        # The last step of an album finished before its lyrics: now it is done.
+        album.remove()
+        if session.work_dir:
+            state.forget_waiting(session.work_dir, album.folder)
+    return done
+
+
+def _lyrics_step(session: Session, album: AlbumState, server: lyrembed_server.Server | None) -> bool:
     ui.step(4, "Lyrics")
-    if not session.lyrembed and session.lyrembed_problem:
+    if server is not None and not in_library(session, album):
+        # The server sees the library only: the lyrics come after the move.
+        if (session.options.lyrics or session.cfg["lyrics_mode"]) == "skip":
+            album.mark("lyrics", skipped=True)
+            return True
+        ui.info(f"lyrembed runs on {server.address}, which sees only the music library: "
+                "the lyrics come after the album is moved there (Finish).")
+        return True
+    if server is None and not session.lyrembed and session.lyrembed_problem:
         ui.error(f"lyrembed does not start: {session.lyrembed_problem}")
         answer = ui.choose("Then", [("q", "stop here; repair lyrembed and run cdport again to continue"),
                                     ("s", "skip lyrics for this album")], default="q")
@@ -1235,7 +1293,7 @@ def lyrics_step(session: Session, album: AlbumState) -> bool:
             raise Quit(1)
         album.mark("lyrics", skipped=True)
         return True
-    if not session.lyrembed:
+    if server is None and not session.lyrembed:
         ui.warn(f"lyrembed is not installed, skipping. To install: {tools.LYREMBED_INSTALL_HINT}")
         album.mark("lyrics", skipped=True)
         return True
@@ -1259,13 +1317,7 @@ def lyrics_step(session: Session, album: AlbumState) -> bool:
         if mode == "skip":
             album.mark("lyrics", skipped=True)
             return True
-        back = handoff_url(session) if mode == "interactive" else ""
-        cmd = lyrics.lyrembed_command(session.lyrembed, session.cfg, album.folder, mode, romanize, back)
-        if mode == "interactive":
-            page_hint(session)
-        ui.tool_start("lyrembed", proc.format_command(cmd), handoff=bool(back))
-        code = lyrics.run_lyrembed(session.lyrembed, session.cfg, album.folder, mode, romanize, back)
-        ui.tool_end("lyrembed", code)
+        code = run_lyrics(session, album, mode, romanize, server)
         if code == lyrics.EXIT_INTERRUPTED:
             raise KeyboardInterrupt
         if code == lyrics.EXIT_OK and mode != "auto":
@@ -1274,12 +1326,13 @@ def lyrics_step(session: Session, album: AlbumState) -> bool:
         if mode == "auto" and code in (lyrics.EXIT_OK, lyrics.EXIT_BATCH_FAILURES):
             if code == lyrics.EXIT_BATCH_FAILURES:
                 ui.warn("lyrembed could not read or write some files (see its output above).")
-            if after_automatic_lyrics(session, album, taggable):
+            if after_automatic_lyrics(session, album, taggable, server):
                 return True
             mode = "interactive"
             continue
         reason = {lyrics.EXIT_UNUSABLE_INPUT: "it could not use the folder",
-                  proc.CANNOT_START: "it could not be started (see above)"}.get(code, f"exit code {code}")
+                  proc.CANNOT_START: "it could not be started (see above)",
+                  lyrics.SERVER_FAILED: "the server did not do it (see above)"}.get(code, f"exit code {code}")
         ui.error(f"lyrembed failed: {reason}.")
         answer = ui.choose("Then", [("r", "try again"), ("s", "skip lyrics"),
                                     ("q", "stop here (continue later)")], default="r")
@@ -1290,7 +1343,102 @@ def lyrics_step(session: Session, album: AlbumState) -> bool:
             return False
 
 
-def after_automatic_lyrics(session: Session, album: AlbumState, files: list[Path]) -> bool:
+def run_lyrics(session: Session, album: AlbumState, mode: str, romanize: bool | None,
+               server: lyrembed_server.Server | None) -> int:
+    """lyrembed on the album, here or on the server; its exit code."""
+    if server is not None:
+        return server_lyrics(session, album, server, mode, romanize)
+    back = handoff_url(session) if mode == "interactive" else ""
+    cmd = lyrics.lyrembed_command(session.lyrembed, session.cfg, album.folder, mode, romanize, back)
+    if mode == "interactive":
+        page_hint(session)
+    ui.tool_start("lyrembed", proc.format_command(cmd), handoff=bool(back))
+    code = lyrics.run_lyrembed(session.lyrembed, session.cfg, album.folder, mode, romanize, back)
+    ui.tool_end("lyrembed", code)
+    return code
+
+
+# How often the server is asked how its run goes, or whether its page is done.
+SERVER_POLL_S = 1.0
+
+
+def server_lyrics(session: Session, album: AlbumState, server: lyrembed_server.Server, mode: str,
+                  romanize: bool | None) -> int:
+    """The album's lyrics from lyrembed on the server: --auto as a run, or
+    the album on its page. lyrembed's exit code, or lyrics.SERVER_FAILED
+    when the server could not be reached or refused (said here)."""
+    try:
+        folder = server.folder_for(album.folder, session.library_dir or album.folder.parent)
+        if mode == "auto":
+            return _server_run(server, folder, romanize)
+        return _server_page(session, server, folder)
+    except lyrembed_server.ServerError as exc:
+        ui.error(str(exc))
+        return lyrics.SERVER_FAILED
+
+
+def _server_run(server: lyrembed_server.Server, folder: str, romanize: bool | None) -> int:
+    run = server.start_run(folder, romanize)
+    flag = "" if romanize is None else " --romanize" if romanize else " --no-romanize"
+    ui.tool_start("lyrembed", f"{server.address}: --auto{flag} {folder}")
+    since, code = 0, None
+    try:
+        while True:
+            view = server.run(run["run"], since)
+            for row in view.get("rows") or []:
+                ui.tool_output((lyrembed_server.row_text(row) + "\n").encode())
+            since = view.get("count", since)
+            if not view.get("running"):
+                code = view.get("exitCode")
+                break
+            ui.pause(SERVER_POLL_S)
+    except KeyboardInterrupt:
+        # As Ctrl+C on a lyrembed here: it finishes its current track.
+        try:
+            server.stop(run["run"])
+            ui.warn("lyrembed on the server stops after its current track.")
+        except lyrembed_server.ServerError as exc:
+            ui.warn(f"Could not stop the run on the server: {exc}")
+        ui.tool_end("lyrembed", lyrics.EXIT_INTERRUPTED)
+        raise
+    except lyrembed_server.ServerError:
+        ui.tool_end("lyrembed", None)
+        raise
+    ui.tool_end("lyrembed", code)
+    return code if isinstance(code, int) else lyrics.SERVER_FAILED
+
+
+def _server_page(session: Session, server: lyrembed_server.Server, folder: str) -> int:
+    """The album on lyrembed's page on the server. On cdport's page the tab
+    goes there and its Done comes back (the page then ends on the server);
+    in the terminal the browser opens it, and Enter here says it's done."""
+    back = handoff_url(session)
+    page = server.open_page(folder, back, "cdport" if back else "")
+    if back:
+        ui.dim("This tab now switches to lyrembed's page on the server, with the album. "
+               "When you're done there, \"Done – back to cdport\" brings you back here.")
+    ui.tool_start("lyrembed", f"{server.address}: the album's page", handoff=bool(back))
+    try:
+        if back and ui.tool_handoff(page["url"]):
+            while server.page_open(page["page"]):
+                ui.pause(SERVER_POLL_S)
+        else:
+            opened = container.open_url(page["url"])
+            ui.info(f"The album on lyrembed's page: {page['url']}"
+                    + ("" if opened else " (open it in your browser)"))
+            ui.wait_for_enter("Choose the lyrics there, then press Enter here")
+    except KeyboardInterrupt:
+        ui.tool_end("lyrembed", lyrics.EXIT_INTERRUPTED)
+        raise
+    except lyrembed_server.ServerError:
+        ui.tool_end("lyrembed", None)
+        raise
+    ui.tool_end("lyrembed", lyrics.EXIT_OK)
+    return lyrics.EXIT_OK
+
+
+def after_automatic_lyrics(session: Session, album: AlbumState, files: list[Path],
+                           server: lyrembed_server.Server | None = None) -> bool:
     """After lyrembed --auto: say which tracks are still without lyrics.
 
     lyrembed's batch mode exits 0 also when it found nothing for a track
@@ -1306,7 +1454,7 @@ def after_automatic_lyrics(session: Session, album: AlbumState, files: list[Path
         if left == []:
             ui.success(f"Every track has lyrics ({len(files)}).")
         album.mark("lyrics")
-        offer_lyrics_check(session, album)
+        offer_lyrics_check(session, album, server)
         return True
     ui.warn(f"{len(left)} of {len(files)} tracks have no lyrics:")
     for f in left:
@@ -1320,7 +1468,7 @@ def after_automatic_lyrics(session: Session, album: AlbumState, files: list[Path
     return True
 
 
-def offer_lyrics_check(session: Session, album: AlbumState) -> None:
+def offer_lyrics_check(session: Session, album: AlbumState, server: lyrembed_server.Server | None = None) -> None:
     """After automatic mode, let the user look over what it embedded.
 
     Interactive lyrembed (its page) shows every track, including those that
@@ -1333,12 +1481,7 @@ def offer_lyrics_check(session: Session, album: AlbumState) -> None:
     ], default="c")
     if answer == "c":
         return
-    back = handoff_url(session)
-    cmd = lyrics.lyrembed_command(session.lyrembed, session.cfg, album.folder, "interactive", return_url=back)
-    page_hint(session)
-    ui.tool_start("lyrembed", proc.format_command(cmd), handoff=bool(back))
-    code = lyrics.run_lyrembed(session.lyrembed, session.cfg, album.folder, "interactive", return_url=back)
-    ui.tool_end("lyrembed", code)
+    code = run_lyrics(session, album, "interactive", None, server)
     if code == lyrics.EXIT_INTERRUPTED:
         raise KeyboardInterrupt
     if code != lyrics.EXIT_OK:
@@ -1388,17 +1531,36 @@ def skip_open_steps(album: AlbumState) -> None:
             album.skipped.append(name)
 
 
+def close_album(session: Session, album: AlbumState, waiting: bool) -> None:
+    """Finish is done. Usually the album's state file goes; an album in the
+    library still waiting for its lyrics from the server keeps it, and the
+    working folder's list names it (state.remember_waiting)."""
+    if waiting and in_library(session, album):
+        if album.is_open("tags"):
+            album.skipped.append("tags")
+        album.mark("finish")
+        if session.work_dir:
+            state.remember_waiting(session.work_dir, album.folder)
+        return
+    skip_open_steps(album)
+    album.mark("finish")
+    album.remove()
+
+
 def finish_step(session: Session, album: AlbumState) -> bool:
     ui.step(5, "Finish")
-    passed = [name for name in ("tags", "lyrics") if album.is_open(name)]
+    server = session.lyrembed_server
+    # The server's lyrics come after the move: they stay open, not skipped.
+    waiting = server is not None and album.is_open("lyrics")
+    passed = [name for name in ("tags", "lyrics") if album.is_open(name) and not (waiting and name == "lyrics")]
     if passed:
         ui.dim(f"Not done: {' and '.join(passed)}. Finishing the album skips "
                f"{'it' if len(passed) == 1 else 'them'}.")
+    if waiting:
+        ui.dim(f"The lyrics follow in the library, from lyrembed on {server.address}.")
     if _inside(album.folder, session.library_dir):
         ui.info("The album is already in the music library.")
-        skip_open_steps(album)
-        album.mark("finish")
-        album.remove()
+        close_album(session, album, waiting)
         return True
     files = tags.audio_files(album.folder)
     try:
@@ -1433,9 +1595,14 @@ def finish_step(session: Session, album: AlbumState) -> bool:
                 target = expand(entered)
             continue
         if answer == "k":
-            skip_open_steps(album)
-            album.mark("finish")
-            album.remove()
+            if waiting:
+                ui.warn(f"lyrembed on {server.address} can't see the working folder, so no lyrics from it.")
+                if session.lyrembed:
+                    ui.info("The lyrembed on this computer does the lyrics instead.")
+                    if not lyrics_step(session, album, local=True):
+                        return False
+                    ui.step(5, "Finish")
+            close_album(session, album, False)
             return True
         try:
             if merge:
@@ -1454,9 +1621,7 @@ def finish_step(session: Session, album: AlbumState) -> bool:
                 ui.warn(f"The working folder {ui.tilde(album.folder)} stayed ({exc.strerror or exc}); "
                         "the disc's files are in the library.")
         album.folder = target
-        skip_open_steps(album)
-        album.mark("finish")
-        album.remove()
+        close_album(session, album, waiting)
         ui.success(f"Added disc {', '.join(merge.discs_here)} to {ui.tilde(target)}" if merge
                    else f"Moved to {ui.tilde(target)}")
         try:

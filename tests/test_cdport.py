@@ -5338,3 +5338,285 @@ def test_the_isrc_lookup_waits_longer_for_a_refusing_musicbrainz(tmp_path, monke
         from cdport import isrc
         isrc.fetch(RELEASE_ID)
     assert [s for s in sleeps if s >= 10] == [10.0, 30.0, 60.0, 120.0]
+
+
+# --- lyrembed on a server (its network API) ------------------------------------
+import urllib.error  # noqa: E402
+from urllib.parse import urlsplit  # noqa: E402
+
+from cdport import lyrembed_server  # noqa: E402
+
+SERVER = "https://nas.example:8443"
+SERVER_KEY = "cdport-key-0123456789"
+
+
+class FakeLyrembedServer:
+    """lyrembed's network API v1 in memory, as lyrembed_server.Server's send."""
+
+    def __init__(self, root: Path) -> None:
+        self.root = root
+        self.calls: list[tuple[str, str, object]] = []
+        self.runs: dict[str, dict] = {}
+        self.pages: dict[str, dict] = {}
+        self.on_run = None          # called with the run's folder (embed lyrics, say)
+        self.exit_code = 0
+        self.down = False
+        self.page_polls = 2         # GETs a page answers before its Done ends it
+
+    def send(self, request, timeout):
+        if self.down:
+            raise urllib.error.URLError("Connection refused")
+        method, path = request.get_method(), urlsplit(request.full_url).path
+        body = json.loads(request.data) if request.data else None
+        self.calls.append((method, path, body))
+        if request.get_header("Authorization") != f"Bearer {SERVER_KEY}":
+            return 401, b'{"error": "A program key is needed."}'
+
+        def ok(data):
+            return 200, json.dumps(data).encode()
+        if path == "/api/v1/info":
+            return ok({"version": "1.2.0", "apiVersion": 1, "musicFolder": str(self.root)})
+        if method == "POST" and path == "/api/v1/runs":
+            folder = self._folder(body["folder"])
+            if folder is None:
+                return 403, b'{"error": "outside the root"}'
+            run_id = f"r{len(self.runs) + 1}"
+            self.runs[run_id] = {"polls": 0, "stopped": False}
+            if self.on_run:
+                self.on_run(folder)
+            return ok({"run": run_id, "running": True})
+        if path.startswith("/api/v1/runs/"):
+            run_id = path.split("/")[4]
+            run = self.runs[run_id]
+            if path.endswith("/stop"):
+                run["stopped"] = True
+                return ok({"run": run_id, "running": True})
+            run["polls"] += 1
+            if run["polls"] == 1:
+                return ok({"run": run_id, "running": True, "count": 1, "rows": [
+                    {"kind": "outcome", "prefix": "[1/1] Blueming", "message": "embedded synced lyrics"}]})
+            return ok({"run": run_id, "running": False, "exitCode": 130 if run["stopped"] else self.exit_code,
+                       "count": 1, "rows": []})
+        if method == "POST" and path == "/api/v1/pages":
+            page_id = f"p{len(self.pages) + 1}"
+            self.pages[page_id] = {"polls": 0, **body}
+            return ok({"page": page_id, "url": f"{SERVER}/p/{page_id}/"})
+        if path.startswith("/api/v1/pages/"):
+            page = self.pages[path.split("/")[4]]
+            page["polls"] += 1
+            if page["polls"] > self.page_polls:
+                return 404, b'{"error": "There is no such page (any more)."}'
+            return ok({"page": path.split("/")[4]})
+        return 404, b'{"error": "Not found."}'
+
+    def _folder(self, raw: str) -> Path | None:
+        folder = Path(raw) if Path(raw).is_absolute() else self.root / raw
+        folder = folder.resolve()
+        return folder if folder == self.root.resolve() or self.root.resolve() in folder.parents else None
+
+
+@pytest.fixture
+def nas(tmp_path, monkeypatch):
+    """A library on a "NAS" whose lyrembed sees it at the same path, a
+    session with that server, and an album in the working folder."""
+    library_dir = tmp_path / "lib"
+    library_dir.mkdir()
+    fake = FakeLyrembedServer(library_dir)
+    cfg = {**default_cfg(), "work_dir": str(tmp_path / "work"), "library_dir": str(library_dir)}
+    cfg["lyrembed"] = {**cfg["lyrembed"], "server": SERVER, "server_key": SERVER_KEY}
+    session = app.new_session(cfg, app.Options(lyrics="auto"), tmp_path / "config.json")
+    session.lyrembed_server = lyrembed_server.Server(SERVER, SERVER_KEY, send=fake.send)
+    album = tmp_path / "work" / "IU - Album"
+    album.mkdir(parents=True)
+    make_flac(album / "01.flac", artist="IU", title="Blueming", albumartist="IU")
+    monkeypatch.setattr(app, "offer_cover", lambda folder: None)
+    monkeypatch.setattr(ui, "pause", lambda seconds: None)
+    return SimpleNamespace(fake=fake, session=session, album=album, library=library_dir)
+
+
+def _embed_lyrics(folder: Path) -> None:
+    for track in folder.glob("*.flac"):
+        make_flac(track, artist="IU", title="Blueming", albumartist="IU", lyrics="[00:01.00]la la")
+
+
+def test_server_client_reports_what_went_wrong(tmp_path):
+    fake = FakeLyrembedServer(tmp_path)
+    server = lyrembed_server.Server(SERVER + "/", SERVER_KEY, send=fake.send)
+    assert server.info()["musicFolder"] == str(tmp_path) and server.address == SERVER
+    server.info()
+    assert len(fake.calls) == 1                     # asked once
+    wrong = lyrembed_server.Server(SERVER, "wrong-key", send=fake.send)
+    with pytest.raises(lyrembed_server.ServerError, match="server_key"):
+        wrong.info()
+    fake.down = True
+    with pytest.raises(lyrembed_server.ServerError, match="does not answer: Connection refused"):
+        lyrembed_server.Server(SERVER, SERVER_KEY, send=fake.send).info()
+
+
+def test_server_client_names_folders_as_the_server_sees_them(tmp_path):
+    root = tmp_path / "nas" / "Music"
+    (root / "IU" / "Album").mkdir(parents=True)
+    server = lyrembed_server.Server(SERVER, SERVER_KEY, send=FakeLyrembedServer(root).send)
+    # The share mounted at the same path here and in the container: the album's own path.
+    assert server.folder_for(root / "IU" / "Album", root) == str((root / "IU" / "Album").resolve())
+    # Mounted elsewhere here: relative to the library, the server's root.
+    here = tmp_path / "mnt" / "Musik"
+    (here / "IU" / "Album").mkdir(parents=True)
+    assert server.folder_for(here / "IU" / "Album", here) == "IU/Album"
+    with pytest.raises(lyrembed_server.ServerError, match="not in the music library"):
+        server.folder_for(tmp_path / "work" / "Album", here)
+
+
+def test_server_setting_needs_a_key_and_an_address(tmp_path, monkeypatch):
+    path = tmp_path / "config.json"
+    monkeypatch.setattr(config, "default_config_path", lambda: path)
+    path.write_text(json.dumps({"lyrembed": {"server": SERVER}}), encoding="utf-8")
+    cfg, warnings = config.load_config()
+    assert cfg["lyrembed"]["server"] == "" and "server_key" in warnings[0]   # the lyrembed here instead
+    path.write_text(json.dumps({"lyrembed": {"server": "nas.local", "server_key": SERVER_KEY}}), encoding="utf-8")
+    cfg, warnings = config.load_config()
+    assert cfg["lyrembed"]["server"] == "" and "must be an address" in warnings[0]
+    path.write_text(json.dumps({"lyrembed": {"server": SERVER, "server_key": SERVER_KEY}}), encoding="utf-8")
+    cfg, warnings = config.load_config()
+    assert warnings == [] and cfg["lyrembed"]["server"] == SERVER
+
+
+def test_albums_waiting_for_server_lyrics_are_unfinished(tmp_path):
+    work, waiting = tmp_path / "work", tmp_path / "lib" / "IU" / "Album"
+    work.mkdir()
+    waiting.mkdir(parents=True)
+    make_flac(waiting / "01.flac", artist="IU", title="Blueming")
+    album = state.AlbumState(waiting, done=["rip", "tags", "finish"])
+    album.save()
+    state.remember_waiting(work, waiting)
+    assert [a.folder for a in state.unfinished_albums(work)] == [waiting]
+    assert state.unfinished_albums(work)[0].next_step() == "lyrics"
+    album.remove()                                   # done elsewhere: the entry goes
+    assert state.waiting_for_lyrics(work) == [] and state.unfinished_albums(work) == []
+    album.save()
+    state.forget_waiting(work, waiting)
+    assert not (work / state.WAITING_FILE_NAME).exists()
+
+
+def test_server_lyrics_come_after_the_move_into_the_library(nas, monkeypatch, capsys):
+    nas.fake.on_run = _embed_lyrics
+    album = state.load(nas.album)
+    album.mark("tags")
+    # Finish: move (default); lyrics: romanize as lyrembed is set; then don't check them.
+    left = feed_input(monkeypatch, ["", "", ""])
+    app.continue_album(nas.session, album)
+    target = nas.library / "IU" / "IU - Album"
+    out = capsys.readouterr().out
+    assert left == [] and album.folder == target
+    assert "which sees only the music library" in out and "embedded synced lyrics" in out
+    assert "Every track has lyrics (1)" in out
+    run_calls = [c for c in nas.fake.calls if c[:2] == ("POST", "/api/v1/runs")]
+    assert run_calls == [("POST", "/api/v1/runs", {"folder": str(target.resolve())})]
+    assert album.next_step() is None and "lyrics" in album.done
+    assert not (target / STATE_FILE_NAME).exists() and not (nas.album.parent / state.WAITING_FILE_NAME).exists()
+
+
+def test_an_album_waits_in_the_library_when_its_server_lyrics_stop(nas, monkeypatch):
+    def interrupted(seconds):
+        raise KeyboardInterrupt
+    monkeypatch.setattr(ui, "pause", interrupted)
+    album = state.load(nas.album)
+    album.mark("tags")
+    feed_input(monkeypatch, ["", ""])
+    with pytest.raises(KeyboardInterrupt):
+        app.continue_album(nas.session, album)
+    target = nas.library / "IU" / "IU - Album"
+    assert nas.fake.runs["r1"]["stopped"]             # as Ctrl+C on the server's run
+    assert (target / STATE_FILE_NAME).exists()
+    waiting = state.unfinished_albums(nas.album.parent)
+    assert [a.folder for a in waiting] == [target] and waiting[0].next_step() == "lyrics"
+
+
+def test_server_failure_offers_to_try_again_or_skip(nas, monkeypatch, capsys):
+    album = state.load(nas.album)
+    album.mark("tags")
+    nas.fake.down = True
+    feed_input(monkeypatch, ["", "", "s"])            # move; romanize; skip after the failure
+    app.continue_album(nas.session, album)
+    captured = capsys.readouterr()
+    out = captured.out + captured.err
+    assert "does not answer" in out and "the server did not do it" in out
+    assert "lyrics" in album.skipped and album.next_step() is None
+    assert not (album.folder / STATE_FILE_NAME).exists()
+
+
+def test_a_kept_album_gets_lyrics_from_the_lyrembed_here(nas, monkeypatch, capsys):
+    nas.session.lyrembed = "lyrembed"
+    modes = []
+
+    def fake_run(lyr, cfg, folder, mode, romanize=None, return_url=''):
+        modes.append(mode)
+        _embed_lyrics(folder)
+        return lyrics.EXIT_OK
+    monkeypatch.setattr(app.lyrics, "run_lyrembed", fake_run)
+    album = state.load(nas.album)
+    album.mark("tags")
+    feed_input(monkeypatch, ["k", "", ""])           # keep it here; romanize; don't check
+    app.continue_album(nas.session, album)
+    assert modes == ["auto"] and "lyrics" in album.done and album.folder == nas.album
+    assert "can't see the working folder" in capsys.readouterr().out
+    assert not any(c[1].startswith("/api/v1/runs") for c in nas.fake.calls)
+
+
+def test_server_page_hands_cdports_tab_over_and_waits_for_done(nas, monkeypatch):
+    nas.session.page_url = "http://127.0.0.1:8000/"
+    handed = []
+    monkeypatch.setattr(ui, "tool_handoff", lambda url: handed.append(url) or True)
+    target = nas.library / "IU" / "Album"
+    target.mkdir(parents=True)
+    make_flac(target / "01.flac", artist="IU", title="Blueming")
+    album = state.load(target)
+    code = app.server_lyrics(nas.session, album, nas.session.lyrembed_server, "interactive", None)
+    assert code == lyrics.EXIT_OK and handed == [f"{SERVER}/p/p1/"]
+    assert nas.fake.pages["p1"]["returnUrl"] == "http://127.0.0.1:8000/"
+    assert nas.fake.pages["p1"]["returnName"] == "cdport" and nas.fake.pages["p1"]["polls"] == 3
+
+
+def test_server_page_in_the_terminal_opens_the_browser(nas, monkeypatch):
+    opened = []
+    monkeypatch.setattr(app.container, "open_url", lambda url: opened.append(url) or True)
+    target = nas.library / "IU" / "Album"
+    target.mkdir(parents=True)
+    make_flac(target / "01.flac", artist="IU", title="Blueming")
+    feed_input(monkeypatch, [""])                     # Enter: done there
+    code = app.server_lyrics(nas.session, state.load(target), nas.session.lyrembed_server, "interactive", None)
+    assert code == lyrics.EXIT_OK and opened == [f"{SERVER}/p/p1/"]
+    assert "returnUrl" not in nas.fake.pages["p1"]
+
+
+def test_web_front_hands_the_tab_to_an_address_cdport_knows():
+    front = web.WebFront()
+    assert not front.handoff(f"{SERVER}/p/p1/")       # no tool running
+    front.message("tool_start", "x", name="lyrembed", handoff=True)
+    assert front.handoff(f"{SERVER}/p/p1/") and not front.handoff(f"{SERVER}/p/p2/")
+    events = front.snapshot(0)["events"]
+    assert [e["url"] for e in events if e["kind"] == "handoff"] == [f"{SERVER}/p/p1/"]
+    assert front.away
+
+
+def test_the_tools_step_asks_the_server(nas, monkeypatch, capsys):
+    monkeypatch.setattr(lyrembed_server, "_urlopen", nas.fake.send)
+    app.check_lyrembed_server(nas.session)
+    assert f"on {SERVER} (1.2.0)" in capsys.readouterr().out
+    nas.fake.down = True
+    app.check_lyrembed_server(nas.session)
+    assert "does not answer" in capsys.readouterr().out
+
+
+def test_tool_output_keeps_its_place_behind_a_pipe(monkeypatch):
+    # Behind a pipe print() buffers, and the tool's bytes came out first.
+    import io
+    raw = io.BytesIO()
+    piped = io.TextIOWrapper(raw, encoding="utf-8", write_through=False)
+    monkeypatch.setattr(sys, "stdout", piped)
+    ui.use(None)
+    ui.info("before the tool")
+    ui.tool_output(b"the tool says\n")
+    piped.flush()
+    text = raw.getvalue().decode()
+    assert text.index("before the tool") < text.index("the tool says")

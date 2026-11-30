@@ -352,6 +352,39 @@ the tab, and cdport continues with the next step.
 lyrembed tags FLAC, MP3, Ogg, Opus and M4A; an album in other formats skips
 the lyrics step.
 
+### lyrembed on a server
+
+When your music library is on a NAS and lyrembed runs there as a server (its
+README: *Server mode* and *The network API*), cdport can use that lyrembed
+instead of one on this computer:
+
+```json
+{ "lyrembed": { "server": "https://nas.local:8443", "server_key": "KEY" } }
+```
+
+`server_key` is cdport's key in the server's `LYREMBED_API_KEYS_FILE`. The
+server sees only the library, not cdport's working folder, so the order
+changes: rip, tags, **finish** (the move into the library), **then lyrics**.
+The lyrics step says so when it comes up, and Finish leaves the lyrics open.
+After the move cdport asks the server: automatic mode runs there and shows its
+progress here, and cdport reads the tracks afterwards as usual (through your
+mounted share). Interactive mode opens the album on the server's page: on
+cdport's page the tab goes there and **Done – back to cdport** brings it back;
+in the terminal your browser opens it, and Enter here says you're done.
+
+- An album you keep in the working folder (`k` at the end) gets its lyrics
+  from the lyrembed on this computer if there is one; the server can't see it.
+- If the lyrics on the server are interrupted, the album stays in the library
+  with its lyrics open: the start lists it among the unfinished albums, and
+  continuing it asks the server again. Until then it keeps cdport's state file
+  (`.cdimport.json`); the working folder's `.cdport-lyrics-on-server.json`
+  lists such albums.
+- cdport names the album to the server by its own path when the server mounts
+  the share where this computer does, else by its path inside the library,
+  whose top is then the server's music folder.
+- The server's HTTPS certificate has to be one this computer trusts (for
+  Caddy's own authority: install its root certificate in the system's store).
+
 ## Into the library
 
 At the end cdport offers to move the album to
@@ -397,7 +430,7 @@ config as it is (the `_` keys are comments). The most common settings:
     "dir_scheme": "{album}{if #releasecomment# > #0# (|releasecomment|)}",
     "extra_args": []
   },
-  "lyrembed": { "path": "", "extra_args": [] },
+  "lyrembed": { "path": "", "extra_args": [], "server": "", "server_key": "" },
   "check_for_updates": true
 }
 ```

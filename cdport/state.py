@@ -83,7 +83,8 @@ def load(folder: Path) -> AlbumState:
 
 
 def unfinished_albums(work_dir: Path) -> list[AlbumState]:
-    """Album folders in the working folder with steps still open."""
+    """Album folders in the working folder with steps still open, then
+    albums in the library still waiting for lyrics from a server."""
     found = []
     if not work_dir.is_dir():
         return found
@@ -95,7 +96,55 @@ def unfinished_albums(work_dir: Path) -> list[AlbumState]:
                 continue  # reported when the user opens that folder
             if album.next_step():
                 found.append(album)
+    for folder in waiting_for_lyrics(work_dir):
+        try:
+            album = load(folder)
+        except ValueError:
+            continue
+        if album.next_step():
+            found.append(album)
     return found
+
+
+# Albums moved into the library before their lyrics, for lyrembed on a
+# server (it sees only the library): their state file went with them, and
+# this list in the working folder, where cdport looks for unfinished albums,
+# names them. An entry goes once its folder's state file is gone.
+WAITING_FILE_NAME = ".cdport-lyrics-on-server.json"
+
+
+def _waiting_path(work_dir: Path) -> Path:
+    return work_dir / WAITING_FILE_NAME
+
+
+def waiting_for_lyrics(work_dir: Path) -> list[Path]:
+    """Library albums whose lyrics from the server are still open."""
+    try:
+        listed = json.loads(_waiting_path(work_dir).read_text(encoding="utf-8")).get("albums", [])
+    except (OSError, ValueError, AttributeError):
+        return []
+    return [Path(f) for f in listed if isinstance(f, str) and (Path(f) / STATE_FILE_NAME).exists()]
+
+
+def _write_waiting(work_dir: Path, folders: list[Path]) -> None:
+    path = _waiting_path(work_dir)
+    if not folders:
+        path.unlink(missing_ok=True)
+        return
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(json.dumps({"cdport": 1, "albums": [str(f) for f in folders]}, indent=2) + "\n",
+                   encoding="utf-8")
+    tmp.replace(path)
+
+
+def remember_waiting(work_dir: Path, folder: Path) -> None:
+    folders = [f for f in waiting_for_lyrics(work_dir) if f != folder]
+    _write_waiting(work_dir, folders + [folder])
+
+
+def forget_waiting(work_dir: Path, folder: Path) -> None:
+    folders = [f for f in waiting_for_lyrics(work_dir) if f != folder]
+    _write_waiting(work_dir, folders)
 
 
 def leftover_staging(work_dir: Path) -> list[Path]:

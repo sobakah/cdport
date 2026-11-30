@@ -15,6 +15,8 @@ EXIT_OK = 0
 EXIT_BATCH_FAILURES = 1
 EXIT_UNUSABLE_INPUT = 2
 EXIT_INTERRUPTED = 130
+# Not lyrembed's: the server could not be reached or refused (app.server_lyrics).
+SERVER_FAILED = -1
 
 # The formats lyrembed tags (its tagging.SUPPORTED_EXTENSIONS); it leaves
 # other files alone and gives up on a folder with none of these.

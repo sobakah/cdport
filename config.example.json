@@ -65,7 +65,11 @@
     "_path": "Path to the lyrembed program. Empty: search PATH, then ~/.local/bin.",
     "path": "",
     "_extra_args": "More lyrembed options, e.g. [\"--color\", \"never\"].",
-    "extra_args": []
+    "extra_args": [],
+    "_server": "A lyrembed running as a server, e.g. on a NAS that holds the music library: its address, such as \"https://nas.local:8443\". Empty: the lyrembed on this computer. With a server the lyrics step comes after the move into the library, which the server can see; an album kept in the working folder gets its lyrics from the lyrembed here, if there is one.",
+    "server": "",
+    "_server_key": "cdport's key for that server: a line \"NAME KEY\" in the server's LYREMBED_API_KEYS_FILE (see lyrembed's README, \"The network API\").",
+    "server_key": ""
   },
   "_cyanrip_source_dir": "Source checkout of a cyanrip built by cdport (Fedora). Set by the installer; prefilled when rebuilding.",
   "cyanrip_source_dir": "",

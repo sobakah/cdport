@@ -182,6 +182,19 @@ class WebFront(ui.Front):
             del lines[:-TOOL_LINES]
             self._bump(tool)
 
+    def handoff(self, url: str) -> bool:
+        """The running tool's page is at *url*: the same event as an address
+        read from its output, which the page follows once."""
+        with self._cond:
+            tool = self._tool
+            if tool is None or not tool.get("handoff") or tool.get("url"):
+                return False
+            tool["url"] = url
+            self.events.append({"id": len(self.events), "kind": "handoff", "text": "",
+                                "name": tool.get("name", ""), "url": url, "tool": tool["id"]})
+            self._bump(self.events[-1])
+            return True
+
     # questions
     def _ask(self, kind: str, prompt: str, **details: object) -> object:
         with self._cond:

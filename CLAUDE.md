@@ -128,7 +128,8 @@ cdport
   `install` (cyanrip: packages, source build, update check), `selfupdate`
   (cdport's own updates), `cover` (Cover Art Archive/MusicBrainz, no UI),
   `musicbrainz` (release search for unknown discs, no UI), `isrc` (ISRCs
-  from MusicBrainz after a rip, no UI), `covertool` (the cover step and
+  from MusicBrainz after a rip, no UI), `lyrembed_server` (lyrembed's
+  network API on a server, no UI), `covertool` (the cover step and
   `cdport-cover`), `desktop` (app-menu entry), `web` (the
   page), `tageditor` (the page's editor, no UI), `audiotags` (FLAC, MP3,
   Ogg, Opus and M4A tags under one set of names, no UI), `dbus_service`,
@@ -266,7 +267,8 @@ front).
   `test_example_config_is_current` fails until then. Config keys:
   `work_dir`, `library_dir`, `library_layout`, `lyrics_mode`, `editor`,
   `editors`, `cyanrip.{channel, path, device, offset, mode, deemphasis,
-  replaygain, eject, dir_scheme, extra_args}`, `lyrembed.{path, extra_args}`,
+  replaygain, eject, dir_scheme, extra_args}`, `lyrembed.{path, extra_args,
+  server, server_key}`,
   `cyanrip_source_dir`, `cyanrip_build_dir`, `color`, `check_for_updates`.
 - **Several artists follow Picard**: `ARTIST` is the credit, `ARTISTS` the
   names; the same for `ALBUMARTIST`/`ALBUMARTISTS`. cyanrip writes the
@@ -376,6 +378,25 @@ with `WebFront`.
   `HANDOFF_GRACE` after (`WebFront.away`). On the page lyrembed's output
   (also `--auto`'s) goes through `run_tail`; in the terminal lyrembed gets
   the terminal (`proc.run`) and opens its own tab.
+- **lyrembed on a server** (`lyrembed.server`, `session.lyrembed_server`,
+  `lyrembed_server.py`): the server sees only the library, so with one set
+  **the lyrics come after Finish**. `lyrics_step` on an album outside the
+  library says so and leaves lyrics open; `finish_step` does not skip them
+  (`close_album(waiting)`): after the move the state file stays in the
+  library folder and `state.remember_waiting` lists it in the working folder
+  (`unfinished_albums` reads that list); `continue_album` then goes on to
+  `deferred_lyrics`. When the server's lyrics are done or skipped, the state
+  file goes and the entry with it (`lyrics_step`'s wrapper). An album kept in
+  the working folder gets the local lyrembed (`lyrics_step(local=True)`).
+  `run_lyrics` is the one place that runs lyrembed, here or there: automatic
+  = a run polled for its rows (`ui.pause`, so Stop and Ctrl+C reach it; they
+  send the server's stop), interactive = the server's page with cdport's page
+  as `returnUrl`, the tab handed over with `ui.tool_handoff` (the address is
+  the API's, no output names it), and the page polled until it answers 404
+  (its Done ended it); in the terminal, the browser and Enter. A server error
+  is `lyrics.SERVER_FAILED` and the usual try again/skip/stop. cdport never
+  imports lyrembed: HTTP only. Folders: the album's own path when the
+  server's `musicFolder` holds it, else relative to `library_dir`.
 - Started by lyrembed's Import a CD (`--return-url URL --return-name
   lyrembed`, with `--web` only), the finished run's button leads back there,
   and lyrembed reads the finished line to open the album. lyrembed may be
@@ -480,6 +501,9 @@ folder, so everything a caller needs has a call. The calls are in
   needs an answer fakes it. `no_network` (autouse) makes `urlopen` fail:
   since a rip looks up ISRCs, a fake rip whose files carry a release ID
   would go online; fake `cover.http_get`.
+- lyrembed's server is faked in memory (`FakeLyrembedServer`, given to
+  `lyrembed_server.Server` as `send`, or patched in as `_urlopen`):
+  `no_network` fails a real request.
 - `make_flac` writes a header-only FLAC mutagen can tag; the other formats
   come from `tests/data/`.
 - `feed_input` answers prompts in order and fails on an unexpected one; the
