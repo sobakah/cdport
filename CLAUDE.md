@@ -238,7 +238,9 @@ front).
 - **Page security as in lyrembed**: 127.0.0.1 only, the token as an
   HttpOnly SameSite cookie whose name carries the port (`web.cookie_name`;
   cookies belong to a host, and two pages on 127.0.0.1 overwrote each
-  other's), `Host` and `Origin` checks, JSON only, a CSP. `/api/image/<id>`
+  other's). Lax, not lyrembed's Strict: lyrembed's page on a server is
+  another site, and its "Done – back to cdport" would arrive without the
+  cookie (403); every GET only reads, and writes are JSON POSTs. `Host` and `Origin` checks, JSON only, a CSP. `/api/image/<id>`
   serves only sources the flow registered (JPEG and PNG), so the page cannot
   make cdport fetch arbitrary addresses. `--return-url` takes local
   addresses only (`cli.local_page`).

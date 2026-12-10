@@ -4,6 +4,13 @@ All notable changes to cdport are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- **Back from lyrembed on a server:** "Done – back to cdport" on the server's page now returns
+  to cdport's page instead of a page saying to open cdport through the address it printed.
+
 ## [1.3.0] — 2026-12-02
 
 ### Added

@@ -2799,6 +2799,13 @@ def _http(server, method, path, body=None, headers=None, cookie=True):
     return response, json.loads(data) if data and response.getheader("Content-Type", "").startswith("application/json") else data
 
 
+def test_web_cookie_reaches_the_page_from_another_site(page):
+    # lyrembed's page on a server sends the tab back to cdport's: a
+    # navigation from another site, which carries no SameSite=Strict cookie.
+    cookie = _http(page, "GET", "/?token=test-token", cookie=False)[0].getheader("Set-Cookie")
+    assert "SameSite=Lax" in cookie and "SameSite=Strict" not in cookie
+
+
 def test_web_page_needs_its_token_host_and_origin(page):
     assert _http(page, "GET", "/", cookie=False)[0].status == 403
     response, _ = _http(page, "GET", "/?token=test-token", cookie=False)

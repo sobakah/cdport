@@ -698,10 +698,12 @@ class _Handler(BaseHTTPRequestHandler):
 
     def _index(self, query: str) -> None:
         given = (parse_qs(query).get("token") or [""])[0]
+        # Lax, not Strict: lyrembed's page on a server (another site) sends the
+        # tab back here, and a Strict cookie stays behind on that navigation.
         if given and hmac.compare_digest(given.encode(), self.server.token.encode()):
             self._send(303, b"", "text/plain", {
                 "Location": "/",
-                "Set-Cookie": f"{cookie_name(self.server.port)}={self.server.token}; HttpOnly; SameSite=Strict; Path=/",
+                "Set-Cookie": f"{cookie_name(self.server.port)}={self.server.token}; HttpOnly; SameSite=Lax; Path=/",
             })
             return
         if not self._authorized():
