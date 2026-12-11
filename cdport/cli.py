@@ -28,7 +28,7 @@ def build_parser() -> argparse.ArgumentParser:
                       help="with FOLDER: only edit its tags (and cover), then end; leaves no trace in the folder")
     parser.add_argument("-c", "--config", type=Path, metavar="FILE",
                         help=f"config file (default: {config.default_config_path()})")
-    parser.add_argument("-w", "--work-dir", metavar="DIR", help="working folder for this run (default: config work_dir, asked on first use)")
+    parser.add_argument("-w", "--work-dir", metavar="DIR", help="rip folder for this run, where rips land first (default: config work_dir, asked at the first rip)")
     parser.add_argument("-l", "--library", metavar="DIR", help="music library for this run (default: config library_dir, asked on first use)")
     parser.add_argument("-d", "--device", metavar="DEV", help="CD drive, e.g. /dev/sr0")
     parser.add_argument("--editor", metavar="NAME",

@@ -4,6 +4,25 @@ All notable changes to cdport are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- **Only rips are moved into the library.** An album you open from anywhere else (your library
+  on a NAS, a download) is finished where it is; Finish no longer offers to move it. With
+  lyrembed on a server, such an album outside the library gets its lyrics from the lyrembed on
+  this computer.
+- **The working folder is now the rip folder**, and cdport asks for it before the first rip
+  rather than on first use: opening albums and editing tags never need it. The setting is
+  still `work_dir`, and `-w` still sets it for one run.
+
+### Fixed
+
+- **cdport never creates the music library itself.** A library on a NAS that was not mounted,
+  or a mistyped path, used to become a new local folder that took the album; now Finish says
+  the library is not there and keeps the rip in the rip folder. The first-use question accepts
+  only a library that exists.
+
 ## [1.3.1] — 2026-12-10
 
 ### Fixed

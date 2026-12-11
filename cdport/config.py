@@ -18,7 +18,7 @@ NAME = "cdport"
 # start it, and read lines in its wording (program_name).
 OLD_NAME = "cdimport"
 
-# File names cdport owns inside the working folder and album folders. They
+# File names cdport owns inside the rip folder and album folders. They
 # keep the old name: Jewelcase looks for .cdimport.json to find unfinished
 # imports, and older rips carry these names.
 STATE_FILE_NAME = ".cdimport.json"
@@ -84,11 +84,14 @@ DEFAULT_CONFIG: dict[str, Any] = {
 # documents a whole section at once.
 SETTING_HELP: dict[str, Any] = {
     "work_dir": (
-        "Folder where rips land first and where unfinished albums are looked for. Empty: cdport "
-        "asks on first use and saves the answer here. -w DIR overrides it for one run."
+        "Rip folder: where rips land first, until Finish moves them into the library, and where "
+        "unfinished albums are looked for. Only rips are moved; an album opened from anywhere else "
+        "stays where it is. Empty: cdport asks at the first rip and saves the answer here. "
+        "-w DIR overrides it for one run."
     ),
     "library_dir": (
-        "Your music library; at the end cdport offers to move the album there. Empty: cdport "
+        "Your music library; at the end cdport offers to move a rip there. It must exist: cdport "
+        "never creates it, so a library on a NAS that is not mounted gets nothing. Empty: cdport "
         "asks on first use (suggesting the desktop's music folder) and saves the answer here. "
         "-l DIR overrides it for one run."
     ),
@@ -108,7 +111,7 @@ SETTING_HELP: dict[str, Any] = {
         "for 'flatpak run', the app) is installed is used. An argument that is exactly "
         "\"{files}\" becomes one argument per track; \"{dir}\" is replaced by the album folder. "
         "Flatpak editors get the files via --file-forwarding and @@ ... @@, because their sandbox "
-        "may not see the working folder. Add your own entries here; the built-in ones stay."
+        "may not see the rip folder. Add your own entries here; the built-in ones stay."
     ),
     "cyanrip": {
         "channel": (
@@ -143,7 +146,7 @@ SETTING_HELP: dict[str, Any] = {
         "replaygain": "Write ReplayGain tags (tags only, the audio is unchanged). false passes -K.",
         "eject": "Eject the disc after a successful rip (-Q).",
         "dir_scheme": (
-            "Album folder naming scheme (-D), relative to the working folder; see cyanrip's README. "
+            "Album folder naming scheme (-D), relative to the rip folder; see cyanrip's README. "
             "Empty: cyanrip's own default, which adds \" [FLAC]\"."
         ),
         "extra_args": "More cyanrip options, one list element per argument, e.g. [\"-H\"].",
@@ -155,7 +158,7 @@ SETTING_HELP: dict[str, Any] = {
             "A lyrembed running as a server, e.g. on a NAS that holds the music library: its "
             "address, such as \"https://nas.local:8443\". Empty: the lyrembed on this computer. With "
             "a server the lyrics step comes after the move into the library, which the server can "
-            "see; an album kept in the working folder gets its lyrics from the lyrembed here, if "
+            "see; an album outside the library (kept in the rip folder, or opened from elsewhere) gets its lyrics from the lyrembed here, if "
             "there is one."
         ),
         "server_key": (
@@ -305,7 +308,7 @@ def default_config_path() -> Path:
 def runtime_dir() -> Path:
     """cdport's per-user folder for short-lived files (drive locks, the
     cover preview): shared by every cdport of that user whatever its
-    working folder (-w), private to the user, and emptied at logout. It
+    rip folder (-w), private to the user, and emptied at logout. It
     keeps the old name, cdimport, so an install under that name still
     ripping and cdport see each other's drive locks (disc.hold)."""
     runtime = os.environ.get("XDG_RUNTIME_DIR")
@@ -395,7 +398,7 @@ def _value_problems(cfg: dict[str, Any]) -> list[tuple[tuple[str, ...], str]]:
     # scheme would put it somewhere else.
     if scheme and (os.path.isabs(scheme) or scheme.startswith("~")):
         problems.append((("cyanrip", "dir_scheme"),
-                         "'cyanrip.dir_scheme' must be relative (it is placed in the working folder)"))
+                         "'cyanrip.dir_scheme' must be relative (it is placed in the rip folder)"))
     server = cfg["lyrembed"]["server"]
     if server and not re.fullmatch(r"https?://[^/\s]+/?", server):
         problems.append((("lyrembed", "server"),

@@ -61,7 +61,7 @@ class Session:
     album: AlbumState | None = None  # the album being worked on, for the Ctrl+C message
     # The newest album of any run that got through its steps, so the page's
     # "cdport finished" line names it: a stopped one is not finished, and
-    # lyrembed would announce its working folder as imported.
+    # lyrembed would announce its folder in the rip folder as imported.
     last_album: AlbumState | None = None
     update_check: UpdateCheck | None = None  # GitHub asked in the background since the start
     update_offered: str | None = None  # the newer cdport offered in step 0
@@ -150,32 +150,50 @@ WORK_DIR_SUGGESTION = "~/Temp"
 
 
 def ask_missing_folders(session: Session) -> None:
-    """Ask for the working folder and library when the config has none, and
-    save the answers, so this happens only on first use."""
-    questions = []
-    if session.work_dir is None:
-        questions.append(("work_dir", "Working folder (rips land here first)", WORK_DIR_SUGGESTION))
+    """Ask for the music library when the config has none, and save the
+    answer, so this happens only on first use. The rip folder is asked
+    only when a disc is ripped (ask_rip_folder): a run that only opens
+    albums or edits tags never needs it."""
     if session.library_dir is None:
-        questions.append(("library_dir", "Music library (finished albums go here)",
-                          config.music_dir_suggestion()))
-    if not questions:
-        return
+        ask_folders(session, [("library_dir", "Music library (your rips are moved here at the end)",
+                               config.music_dir_suggestion())])
+
+
+def ask_rip_folder(session: Session) -> None:
+    """Ask where rips land when the config does not say, before the first rip."""
+    if session.work_dir is None:
+        ask_folders(session, [("work_dir", "Rip folder (rips land here first, until they are moved "
+                                           "into the library)", WORK_DIR_SUGGESTION)])
+
+
+def ask_folders(session: Session, questions: list[tuple[str, str, str]]) -> None:
+    """Ask for folders and save the answers in the config. The library must
+    exist: cdport never creates it (library.move_album), so a mistyped path
+    or a NAS that is not mounted shows here rather than at the end of a rip.
+    The rip folder is created when needed."""
     ui.gap()
-    ui.info("cdport needs to know where to work. The answers are saved in "
-            f"{ui.tilde(session.config_path)}; change them there later.")
+    ui.info("cdport needs to know where to put albums. The answer is saved in "
+            f"{ui.tilde(session.config_path)}; change it there later.")
     ui.dim("Edit the suggestion or press Enter to accept it.")
     answers = {}
     for key, prompt, suggestion in questions:
         while True:
             answer = ui.ask_path(prompt, suggestion)
-            if answer:
-                break
-            ui.warn("A folder is needed.")
-        path = expand(answer)
+            if not answer:
+                ui.warn("A folder is needed.")
+                continue
+            path = expand(answer)
+            if path.exists() and not path.is_dir():
+                ui.warn(f"{ui.tilde(path)} is a file, not a folder.")
+                continue
+            if key == "library_dir" and not path.is_dir():
+                ui.warn(f"{ui.tilde(path)} does not exist; cdport does not create the library. "
+                        "Create or mount it first, or name another folder.")
+                suggestion = answer
+                continue
+            break
         if not path.exists():
             ui.dim(f"{ui.tilde(path)} does not exist yet; it is created when needed.")
-        elif not path.is_dir():
-            ui.warn(f"{ui.tilde(path)} is a file; cdport will fail to use it. Change it in the config.")
         answers[key] = ui.tilde(path)
         session.cfg[key] = answers[key]
         setattr(session, key, path)
@@ -238,7 +256,7 @@ def check_tools(session: Session) -> None:
                  f"To install: {tools.LYREMBED_INSTALL_HINT}")
     offer_self_update(session)
     ui.gap()
-    ui.field("Working", ui.tilde(session.work_dir) if session.work_dir else "-")
+    ui.field("Rips", ui.tilde(session.work_dir) if session.work_dir else "- (asked at the first rip)")
     ui.field("Library", ui.tilde(session.library_dir) if session.library_dir else "-")
 
 
@@ -247,7 +265,7 @@ def check_lyrembed_server(session: Session) -> None:
     the start; the lyrics step asks again whatever this says."""
     cfg = session.cfg["lyrembed"]
     server = session.lyrembed_server = lyrembed_server.Server(cfg["server"], cfg["server_key"])
-    here = (f"Here: {ui.tilde(session.lyrembed)}, for albums kept in the working folder."
+    here = (f"Here: {ui.tilde(session.lyrembed)}, for albums it cannot see."
             if session.lyrembed else "")
     try:
         info = server.info()
@@ -428,6 +446,8 @@ def offer_cyanrip_update(session: Session, installed: install.Installed) -> None
 
 def offer_staging_cleanup(session: Session) -> None:
     """Interrupted rips leave a staging folder behind; deleting it needs a yes."""
+    if session.work_dir is None:
+        return
     for staging in state.leftover_staging(session.work_dir):
         busy = rip.in_use(staging)
         if busy:
@@ -583,10 +603,11 @@ def edit_tags_only(session: Session, folder: Path, back: bool = False) -> AlbumS
 def disc_and_rip(session: Session) -> AlbumState | None:
     """Find a disc and rip it; None: back to the start."""
     ui.step(1, "Disc")
-    ui.navigation(targets=(START,))
     if not session.cyanrip:
         ui.warn("cyanrip is missing, so only an album ripped earlier can be continued.")
         return None
+    ask_rip_folder(session)  # before the start is a jump target: a folder question offers none
+    ui.navigation(targets=(START,))
 
     while True:
         found = find_disc(session)
@@ -1253,6 +1274,13 @@ def in_library(session: Session, album: AlbumState) -> bool:
     return session.library_dir is not None and _inside(album.folder, session.library_dir)
 
 
+def is_rip(session: Session, album: AlbumState) -> bool:
+    """A rip still in the rip folder: the only kind of album Finish moves into
+    the library. One opened anywhere else (the library on a NAS, a download)
+    stays where it is."""
+    return session.work_dir is not None and _inside(album.folder, session.work_dir)
+
+
 def deferred_lyrics(session: Session, album: AlbumState) -> str | None:
     """After Finish, the lyrics a server adds once the album is in the
     library (lyrics_step left them open for that)."""
@@ -1264,7 +1292,7 @@ def deferred_lyrics(session: Session, album: AlbumState) -> str | None:
 
 def lyrics_step(session: Session, album: AlbumState, local: bool = False) -> bool:
     """*local*: the lyrembed on this computer even with a server set (an
-    album kept in the working folder, which the server cannot see)."""
+    album kept in the rip folder, which the server cannot see)."""
     done = _lyrics_step(session, album, None if local else session.lyrembed_server)
     if (session.lyrembed_server is not None and not local and not album.is_open("lyrics")
             and not album.is_open("finish") and in_library(session, album)):
@@ -1277,7 +1305,7 @@ def lyrics_step(session: Session, album: AlbumState, local: bool = False) -> boo
 
 def _lyrics_step(session: Session, album: AlbumState, server: lyrembed_server.Server | None) -> bool:
     ui.step(4, "Lyrics")
-    if server is not None and not in_library(session, album):
+    if server is not None and not in_library(session, album) and is_rip(session, album):
         # The server sees the library only: the lyrics come after the move.
         if (session.options.lyrics or session.cfg["lyrics_mode"]) == "skip":
             album.mark("lyrics", skipped=True)
@@ -1285,6 +1313,12 @@ def _lyrics_step(session: Session, album: AlbumState, server: lyrembed_server.Se
         ui.info(f"lyrembed runs on {server.address}, which sees only the music library: "
                 "the lyrics come after the album is moved there (Finish).")
         return True
+    if server is not None and not in_library(session, album):
+        # Not in the library and never moved there (not a rip): the server
+        # never sees it, so the lyrembed here does it, if there is one.
+        ui.dim(f"lyrembed on {server.address} sees only the music library; "
+               "this album is outside it, so the lyrembed on this computer does its lyrics.")
+        server = None
     if server is None and not session.lyrembed and session.lyrembed_problem:
         ui.error(f"lyrembed does not start: {session.lyrembed_problem}")
         answer = ui.choose("Then", [("q", "stop here; repair lyrembed and run cdport again to continue"),
@@ -1534,7 +1568,7 @@ def skip_open_steps(album: AlbumState) -> None:
 def close_album(session: Session, album: AlbumState, waiting: bool) -> None:
     """Finish is done. Usually the album's state file goes; an album in the
     library still waiting for its lyrics from the server keeps it, and the
-    working folder's list names it (state.remember_waiting)."""
+    rip folder's list names it (state.remember_waiting)."""
     if waiting and in_library(session, album):
         if album.is_open("tags"):
             album.skipped.append("tags")
@@ -1551,7 +1585,9 @@ def finish_step(session: Session, album: AlbumState) -> bool:
     ui.step(5, "Finish")
     server = session.lyrembed_server
     # The server's lyrics come after the move: they stay open, not skipped.
-    waiting = server is not None and album.is_open("lyrics")
+    # An album that is not a rip is not moved, so the server never sees it.
+    waiting = (server is not None and album.is_open("lyrics")
+               and (in_library(session, album) or is_rip(session, album)))
     passed = [name for name in ("tags", "lyrics") if album.is_open(name) and not (waiting and name == "lyrics")]
     if passed:
         ui.dim(f"Not done: {' and '.join(passed)}. Finishing the album skips "
@@ -1561,6 +1597,12 @@ def finish_step(session: Session, album: AlbumState) -> bool:
     if _inside(album.folder, session.library_dir):
         ui.info("The album is already in the music library.")
         close_album(session, album, waiting)
+        return True
+    if not is_rip(session, album):
+        # Moving is for rips: an album opened from anywhere else is where its
+        # owner keeps it (a second library, a NAS cdport's library is not on).
+        ui.info(f"The album stays where it is: {ui.tilde(album.folder)}")
+        close_album(session, album, False)
         return True
     files = tags.audio_files(album.folder)
     try:
@@ -1573,6 +1615,10 @@ def finish_step(session: Session, album: AlbumState) -> bool:
         exists = target.exists()
         merge = None
         ui.info(f"Library folder: {ui.tilde(target)}")
+        missing = not session.library_dir.is_dir()
+        if missing:
+            ui.warn(f"The music library {ui.tilde(session.library_dir)} is not there (is it mounted?); "
+                    "cdport does not create it.")
         if exists:
             try:
                 merge = library.plan_disc_merge(album.folder, target)
@@ -1587,8 +1633,8 @@ def finish_step(session: Session, album: AlbumState) -> bool:
             options = [("a", f"add disc {', '.join(merge.discs_here)} to that folder")]
         else:
             options = [] if exists else [("m", "move the album there")]
-        options += [("e", "enter another folder"), ("k", "keep it in the working folder")]
-        answer = ui.choose("Move", options, default="a" if merge else "k" if exists else "m")
+        options += [("e", "enter another folder"), ("k", "keep it in the rip folder")]
+        answer = ui.choose("Move", options, default="a" if merge else "k" if exists or missing else "m")
         if answer == "e":
             entered = ui.ask_path("Folder", ui.tilde(target))
             if entered:
@@ -1596,7 +1642,7 @@ def finish_step(session: Session, album: AlbumState) -> bool:
             continue
         if answer == "k":
             if waiting:
-                ui.warn(f"lyrembed on {server.address} can't see the working folder, so no lyrics from it.")
+                ui.warn(f"lyrembed on {server.address} can't see the rip folder, so no lyrics from it.")
                 if session.lyrembed:
                     ui.info("The lyrembed on this computer does the lyrics instead.")
                     if not lyrics_step(session, album, local=True):
@@ -1608,17 +1654,18 @@ def finish_step(session: Session, album: AlbumState) -> bool:
             if merge:
                 library.merge_disc(merge, target)
             else:
-                library.move_album(album.folder, target)
+                root = session.library_dir if _inside(target, session.library_dir) else target.parent
+                library.move_album(album.folder, target, root)
         except (library.MoveError, OSError) as exc:
             ui.error(f"Move failed: {exc}")
             continue
         if merge:
             # The disc is in the library now; what is left here is not part of it.
             try:
-                album.remove()  # the state file stays behind in the working folder otherwise
+                album.remove()  # the state file stays behind in the rip folder otherwise
                 album.folder.rmdir()
             except OSError as exc:
-                ui.warn(f"The working folder {ui.tilde(album.folder)} stayed ({exc.strerror or exc}); "
+                ui.warn(f"{ui.tilde(album.folder)} stayed in the rip folder ({exc.strerror or exc}); "
                         "the disc's files are in the library.")
         album.folder = target
         close_album(session, album, waiting)
@@ -1631,7 +1678,7 @@ def finish_step(session: Session, album: AlbumState) -> bool:
         return True
 
 
-# Rip logs of albums moved into the library, inside the working folder.
+# Rip logs of albums moved into the library, inside the rip folder.
 LOG_FOLDER = "logs"
 
 

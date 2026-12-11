@@ -618,9 +618,23 @@ def test_move_refuses_existing(tmp_path):
     src.mkdir()
     (tmp_path / "dest").mkdir()
     with pytest.raises(library.MoveError):
-        library.move_album(src, tmp_path / "dest")
-    library.move_album(src, tmp_path / "lib" / "Artist" / "Album")
+        library.move_album(src, tmp_path / "dest", tmp_path)
+    (tmp_path / "lib").mkdir()
+    library.move_album(src, tmp_path / "lib" / "Artist" / "Album", tmp_path / "lib")
     assert (tmp_path / "lib" / "Artist" / "Album").is_dir() and not src.exists()
+
+
+def test_move_never_creates_the_library_itself(tmp_path):
+    # A NAS that is not mounted leaves an empty mount point; "~/mnt/nas" for
+    # "/mnt/nas" a new local folder. Neither may quietly take the album.
+    src = tmp_path / "src"
+    src.mkdir()
+    library_dir = tmp_path / "mnt" / "nas" / "Music"
+    with pytest.raises(library.MoveError, match="does not exist"):
+        library.move_album(src, library_dir / "Artist" / "Album", library_dir)
+    assert src.is_dir() and not (tmp_path / "mnt").exists()
+    with pytest.raises(library.MoveError, match="not inside"):
+        library.move_album(src, tmp_path / "elsewhere", src)
 
 
 def test_lyrembed_command(tmp_path):
@@ -681,6 +695,7 @@ def run_cli(tmp_path, monkeypatch, argv, *, lyrembed=None, editor=None):
     monkeypatch.setattr(tools, "find_lyrembed", lambda cfg: lyrembed)
     monkeypatch.setattr(tools, "find_editor", lambda cfg, key: editor)
     monkeypatch.setattr(tools, "available_editors", lambda cfg: [editor] if editor else [])
+    (tmp_path / "lib").mkdir(exist_ok=True)  # cdport never creates the library
     cfg_path = tmp_path / "config.json"
     cfg_path.write_text(json.dumps({"work_dir": str(tmp_path / "work"), "library_dir": str(tmp_path / "lib")}),
                         encoding="utf-8")
@@ -778,6 +793,33 @@ def test_existing_folder_to_library(tmp_path, monkeypatch, album_dir):
     moved = tmp_path / "lib" / "IU" / "Album"
     assert (moved / "01.flac").exists()
     assert not (moved / STATE_FILE_NAME).exists()
+
+
+def test_an_album_opened_from_elsewhere_stays_where_it_is(tmp_path, monkeypatch, capsys):
+    # Only rips are moved: an album from a NAS cdport's library is not on
+    # (or anywhere else) is finished where it is. Tags: continue; no move
+    # question; then the start's default ends the run.
+    folder = tmp_path / "nas" / "Music" / "IU" / "Album"
+    folder.mkdir(parents=True)
+    make_flac(folder / "01.flac", artist="IU", title="Blueming", albumartist="IU")
+    answers = feed_input(monkeypatch, ["c", ""])
+    assert run_cli(tmp_path, monkeypatch, [str(folder), "--lyrics", "skip"]) == 0
+    assert answers == []
+    assert (folder / "01.flac").exists() and not (folder / STATE_FILE_NAME).exists()
+    assert list((tmp_path / "lib").iterdir()) == []
+    out = capsys.readouterr().out
+    assert "stays where it is" in out and "Library folder" not in out
+
+
+def test_a_library_that_is_not_there_keeps_the_rip(tmp_path, monkeypatch, album_dir, capsys):
+    cfg = {**default_cfg(), "work_dir": str(tmp_path / "work"), "library_dir": str(tmp_path / "mnt" / "Music")}
+    session = app.new_session(cfg, app.Options(), tmp_path / "config.json")
+    album = state.load(album_dir)
+    answers = feed_input(monkeypatch, ["m", ""])  # move anyway: refused; then the default, keep
+    assert app.finish_step(session, album)
+    assert answers == [] and (album_dir / "01.flac").exists() and not (tmp_path / "mnt").exists()
+    out, err = capsys.readouterr()
+    assert "is not there (is it mounted?)" in out + err and "Move failed" in out + err
 
 
 def test_after_the_summary_the_start_comes_back(tmp_path, monkeypatch, album_dir, capsys):
@@ -1350,6 +1392,7 @@ def test_after_an_update_cdport_starts_again(tmp_path, monkeypatch):
 def offset_session(tmp_path, offset=None):
     cfg = default_cfg()
     cfg["cyanrip"]["offset"] = offset
+    cfg["work_dir"] = str(tmp_path / "work")
     session = app.new_session(cfg, app.Options(), tmp_path / "config.json")
     session.cyanrip = "cyanrip"
     return session
@@ -2054,27 +2097,40 @@ def record_ask_path(monkeypatch, answers=None):
     return asked
 
 
-def test_first_use_asks_for_both_folders_and_saves_them(tmp_path, monkeypatch):
+def test_first_use_asks_for_the_library_and_the_first_rip_for_the_rip_folder(tmp_path, monkeypatch):
     dirs = tmp_path / "config-home" / "user-dirs.dirs"
     dirs.parent.mkdir(parents=True)
     dirs.write_text('XDG_DESKTOP_DIR="$HOME/Schreibtisch"\nXDG_MUSIC_DIR="$HOME/Musik"\n', encoding="utf-8")
     session = app.new_session(default_cfg(), app.Options(), tmp_path / "config.json")
     assert session.work_dir is None and session.library_dir is None
-    asked = record_ask_path(monkeypatch, ["", str(tmp_path / "rips")])  # empty is refused
+    library_dir, unmounted = tmp_path / "lib", tmp_path / "nas" / "Music"
+    library_dir.mkdir()
+    # Empty is refused, and so is a library that does not exist: cdport never creates it.
+    asked = record_ask_path(monkeypatch, ["", str(unmounted), str(library_dir)])
     app.ask_missing_folders(session)
-    assert [prefill for _, prefill in asked] == ["~/Temp", "~/Temp", "~/Musik"]
-    assert session.work_dir == tmp_path / "rips" and session.library_dir == Path.home() / "Musik"
+    assert [prefill for _, prefill in asked] == ["~/Musik", "~/Musik", str(unmounted)]
+    assert session.library_dir == library_dir and session.work_dir is None and not unmounted.exists()
     saved = json.loads(session.config_path.read_text(encoding="utf-8"))
-    assert saved == {"work_dir": str(tmp_path / "rips"), "library_dir": "~/Musik"}
+    assert saved == {"library_dir": str(library_dir)}
+
+    # The rip folder only before the first rip; it is created when needed.
+    asked = record_ask_path(monkeypatch, [str(tmp_path / "rips")])
+    app.ask_rip_folder(session)
+    assert [prefill for _, prefill in asked] == ["~/Temp"]
+    assert session.work_dir == tmp_path / "rips"
+    saved = json.loads(session.config_path.read_text(encoding="utf-8"))
+    assert saved == {"library_dir": str(library_dir), "work_dir": str(tmp_path / "rips")}
 
 
 def test_folders_from_config_or_flags_are_not_asked(tmp_path, monkeypatch):
     cfg = default_cfg()
     cfg["work_dir"] = str(tmp_path / "w")  # e.g. from -w for this run
     session = app.new_session(cfg, app.Options(), tmp_path / "config.json")
-    asked = record_ask_path(monkeypatch)
+    (tmp_path / "lib").mkdir()
+    asked = record_ask_path(monkeypatch, [str(tmp_path / "lib")])
     app.ask_missing_folders(session)
-    assert [p for p, _ in asked] == ["Music library (finished albums go here)"]
+    app.ask_rip_folder(session)
+    assert [p for p, _ in asked] == ["Music library (your rips are moved here at the end)"]
     assert "work_dir" not in json.loads(session.config_path.read_text(encoding="utf-8"))
 
     cfg["library_dir"] = str(tmp_path / "lib")
@@ -4786,7 +4842,7 @@ def test_web_folder_picker_and_album_cover(folder_page, tmp_path):
     response, listing = _http(server, "GET", "/api/folders")
     assert response.status == 200 and listing["path"] == str((tmp_path / "work").resolve())
     assert listing["dirs"] == [{"name": "Album", "path": str((tmp_path / "work" / "Album").resolve())}]
-    assert [p["name"] for p in listing["places"]] == ["Working folder", "Library", "Home"]
+    assert [p["name"] for p in listing["places"]] == ["Rip folder", "Library", "Home"]
     inside = _http(server, "GET", "/api/folders?path=" + quote(listing["dirs"][0]["path"]))[1]
     assert inside["audioFiles"] == 1 and inside["dirs"] == []
     response, data = _http(server, "GET", "/api/album-cover?v=1")
@@ -5566,8 +5622,31 @@ def test_a_kept_album_gets_lyrics_from_the_lyrembed_here(nas, monkeypatch, capsy
     feed_input(monkeypatch, ["k", "", ""])           # keep it here; romanize; don't check
     app.continue_album(nas.session, album)
     assert modes == ["auto"] and "lyrics" in album.done and album.folder == nas.album
-    assert "can't see the working folder" in capsys.readouterr().out
+    assert "can't see the rip folder" in capsys.readouterr().out
     assert not any(c[1].startswith("/api/v1/runs") for c in nas.fake.calls)
+
+
+def test_an_album_outside_the_library_and_not_a_rip_gets_lyrics_from_here(nas, monkeypatch, capsys):
+    # The server never sees it: Finish does not move what cdport did not rip.
+    nas.session.lyrembed = "lyrembed"
+    folder = nas.album.parent.parent / "Downloads" / "Album"
+    folder.mkdir(parents=True)
+    make_flac(folder / "01.flac", artist="IU", title="Blueming", albumartist="IU")
+    modes = []
+
+    def fake_run(lyr, cfg, folder, mode, romanize=None, return_url=''):
+        modes.append(mode)
+        _embed_lyrics(folder)
+        return lyrics.EXIT_OK
+    monkeypatch.setattr(app.lyrics, "run_lyrembed", fake_run)
+    album = state.load(folder)
+    album.mark("tags")
+    feed_input(monkeypatch, ["", ""])  # romanize; don't check
+    app.continue_album(nas.session, album)
+    assert modes == ["auto"] and "lyrics" in album.done and album.folder == folder
+    assert not album.path.exists() and not nas.fake.calls
+    out = capsys.readouterr().out
+    assert "lyrembed on this computer does its lyrics" in out and "stays where it is" in out
 
 
 def test_server_page_hands_cdports_tab_over_and_waits_for_done(nas, monkeypatch):

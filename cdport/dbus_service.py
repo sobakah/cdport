@@ -1,7 +1,7 @@
 """cdport on the D-Bus session bus, for Jewelcase and other programs.
 
 Why: a sandboxed program (Jewelcase as a Flatpak) can neither start host
-programs nor read cdport's config or working folder, but it may talk to a
+programs nor read cdport's config or rip folder, but it may talk to a
 bus name it is allowed (``--talk-name=io.github.sobakah.cdport``). The bus
 starts this service when it is called (a service file in
 ``~/.local/share/dbus-1/services``, written by ``--install-dbus-service``),
@@ -12,7 +12,7 @@ The service starts each import as a page run of its own (``cdport --web
 the caller opens in the browser. It offers fixed operations only: no
 command and no arbitrary folder to work on (an album is continued only when
 it is one of UnfinishedAlbums, and its tags are edited only inside the
-library, the working folder or the music folder), so it is no way out of a
+library, the rip folder or the music folder), so it is no way out of a
 sandbox. The tag editor writes only what the user saves on its page.
 
 The bus name is the app ID cdport would have as a Flatpak, whose own
@@ -23,7 +23,7 @@ Interface ``io.github.sobakah.cdport1`` on ``/io/github/sobakah/cdport``:
 - ``GetInfo() -> a{sv}``: Version, InterfaceVersion, LibraryDir, WorkDir,
   Editor (the config's; "" when unset), TagFormats (as, the file extensions
   EditTags edits, e.g. ".flac", ".mp3").
-- ``UnfinishedAlbums() -> as``: album folders in the working folder with
+- ``UnfinishedAlbums() -> as``: album folders in the rip folder with
   steps still open.
 - ``Import(a{sv} options) -> (s run, s url)``: start a page run; options
   ``Library`` (s, as -l) and ``Folder`` (s, one of UnfinishedAlbums). The
@@ -31,7 +31,7 @@ Interface ``io.github.sobakah.cdport1`` on ``/io/github/sobakah/cdport``:
 - ``EditTags(s folder, a{sv} options) -> (s run, s url)``: cdport's tag
   editor on one album (``cdport FOLDER --edit-tags``), a page run like
   Import's. The folder must hold files of TagFormats and lie inside
-  cdport's library, its working folder or the music folder
+  cdport's library, its rip folder or the music folder
   (XDG_MUSIC_DIR); no options yet (unknown ones are refused). Finished's
   album is the folder afterwards, renamed when the album's name changed.
 - ``Runs() -> a(ss)``: the runs still going, with their page addresses.
@@ -246,13 +246,13 @@ class Service:
             folder = found.get(str(Path(folder).resolve()), "")
             if not folder:
                 raise ServiceError(ERROR + ".NotUnfinished",
-                                   f"{options['Folder'][1]} is not an unfinished album in cdport's working folder.")
+                                   f"{options['Folder'][1]} is not an unfinished album in cdport's rip folder.")
             if self._busy_with(Path(folder)):
                 raise ServiceError(ERROR + ".Busy", f"A run is already working on {folder}.")
         return self._spawn_run(page_command(folder, library), folder, caller)
 
     def editable_places(self) -> list[Path]:
-        """Where EditTags may open an album: cdport's library and working
+        """Where EditTags may open an album: cdport's library and rip
         folder, and the music folder a sandboxed caller sees anyway (not the
         home folder it falls back to: far too wide)."""
         cfg = self._config()
@@ -286,7 +286,7 @@ class Service:
         if not any(resolved == place or place in resolved.parents for place in places):
             # The interface must not let a caller point cdport at any folder it likes.
             raise ServiceError(ERROR + ".NotAllowed",
-                               f"{folder} is not inside cdport's library, its working folder or the music folder "
+                               f"{folder} is not inside cdport's library, its rip folder or the music folder "
                                f"({', '.join(map(str, places)) or 'none set'}).")
         try:
             taggable = audiotags.editable([p for p in resolved.iterdir() if p.is_file()])

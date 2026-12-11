@@ -6,9 +6,9 @@
     "{ \"library_dir\": \"~/Music\", \"cyanrip\": { \"offset\": 6 } }",
     "Keys starting with an underscore, like this one, are comments and ignored."
   ],
-  "_work_dir": "Folder where rips land first and where unfinished albums are looked for. Empty: cdport asks on first use and saves the answer here. -w DIR overrides it for one run.",
+  "_work_dir": "Rip folder: where rips land first, until Finish moves them into the library, and where unfinished albums are looked for. Only rips are moved; an album opened from anywhere else stays where it is. Empty: cdport asks at the first rip and saves the answer here. -w DIR overrides it for one run.",
   "work_dir": "",
-  "_library_dir": "Your music library; at the end cdport offers to move the album there. Empty: cdport asks on first use (suggesting the desktop's music folder) and saves the answer here. -l DIR overrides it for one run.",
+  "_library_dir": "Your music library; at the end cdport offers to move a rip there. It must exist: cdport never creates it, so a library on a NAS that is not mounted gets nothing. Empty: cdport asks on first use (suggesting the desktop's music folder) and saves the answer here. -l DIR overrides it for one run.",
   "library_dir": "",
   "_library_layout": "Where an album goes inside the library: {albumartist} comes from the tags, {folder} is the album folder's own name. '/' separates folder levels; the values are made safe as folder names, so 'AC/DC' cannot add a level.",
   "library_layout": "{albumartist}/{folder}",
@@ -16,7 +16,7 @@
   "lyrics_mode": "ask",
   "_editor": "Tag editor to offer by default: a key from \"editors\", or \"skip\".",
   "editor": "eartag",
-  "_editors": "Tag editors, by key. \"commands\" lists alternatives; the first whose program (and, for 'flatpak run', the app) is installed is used. An argument that is exactly \"{files}\" becomes one argument per track; \"{dir}\" is replaced by the album folder. Flatpak editors get the files via --file-forwarding and @@ ... @@, because their sandbox may not see the working folder. Add your own entries here; the built-in ones stay.",
+  "_editors": "Tag editors, by key. \"commands\" lists alternatives; the first whose program (and, for 'flatpak run', the app) is installed is used. An argument that is exactly \"{files}\" becomes one argument per track; \"{dir}\" is replaced by the album folder. Flatpak editors get the files via --file-forwarding and @@ ... @@, because their sandbox may not see the rip folder. Add your own entries here; the built-in ones stay.",
   "editors": {
     "eartag": {
       "name": "Ear Tag",
@@ -56,7 +56,7 @@
     "replaygain": true,
     "_eject": "Eject the disc after a successful rip (-Q).",
     "eject": true,
-    "_dir_scheme": "Album folder naming scheme (-D), relative to the working folder; see cyanrip's README. Empty: cyanrip's own default, which adds \" [FLAC]\".",
+    "_dir_scheme": "Album folder naming scheme (-D), relative to the rip folder; see cyanrip's README. Empty: cyanrip's own default, which adds \" [FLAC]\".",
     "dir_scheme": "{album}{if #releasecomment# > #0# (|releasecomment|)}",
     "_extra_args": "More cyanrip options, one list element per argument, e.g. [\"-H\"].",
     "extra_args": []
@@ -66,7 +66,7 @@
     "path": "",
     "_extra_args": "More lyrembed options, e.g. [\"--color\", \"never\"].",
     "extra_args": [],
-    "_server": "A lyrembed running as a server, e.g. on a NAS that holds the music library: its address, such as \"https://nas.local:8443\". Empty: the lyrembed on this computer. With a server the lyrics step comes after the move into the library, which the server can see; an album kept in the working folder gets its lyrics from the lyrembed here, if there is one.",
+    "_server": "A lyrembed running as a server, e.g. on a NAS that holds the music library: its address, such as \"https://nas.local:8443\". Empty: the lyrembed on this computer. With a server the lyrics step comes after the move into the library, which the server can see; an album outside the library (kept in the rip folder, or opened from elsewhere) gets its lyrics from the lyrembed here, if there is one.",
     "server": "",
     "_server_key": "cdport's key for that server: a line \"NAME KEY\" in the server's LYREMBED_API_KEYS_FILE (see lyrembed's README, \"The network API\").",
     "server_key": ""

@@ -795,9 +795,9 @@ MAX_FOLDER_ENTRIES = 500
 
 def folder_listing(raw: str, session: app.Session) -> dict:
     """Subfolders of *raw* for the page's folder picker (a browser cannot
-    hand out paths), and the places to start from: the working folder and
+    hand out paths), and the places to start from: the rip folder and
     the library. Only while the flow asks for a folder (folders_open)."""
-    places = [(name, folder) for name, folder in (("Working folder", session.work_dir),
+    places = [(name, folder) for name, folder in (("Rip folder", session.work_dir),
                                                    ("Library", session.library_dir)) if folder]
     places.append(("Home", Path.home()))
     if raw:

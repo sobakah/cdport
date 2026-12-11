@@ -12,7 +12,7 @@ does not rip, tag or fetch lyrics itself.
    Cover    offered whenever an album is opened
 3. Tags     cdport's own editor on the page, or Ear Tag, Kid3, Picard; then a tag check
 4. Lyrics   lyrembed, automatic or interactive (on lyrembed's page in the browser)
-5. Finish   offer to move the album into the music library, summary, back to Start
+5. Finish   offer to move a rip into the music library, summary, back to Start
 ```
 
 Python 3.10 or newer · Linux (Windows later)
@@ -124,10 +124,12 @@ cdport --web                            # the same run on a page in the browser
 
 From a checkout, `./run.py` starts cdport without installing it.
 
-On first use cdport asks for two folders and saves them in the config: the
-working folder, where rips land first (suggested: `~/Temp`), and the music
-library (suggested: your desktop's music folder, e.g. `~/Music`). `-w DIR`
-and `-l DIR` use other folders for one run.
+On first use cdport asks for your music library (suggested: your desktop's
+music folder, e.g. `~/Music`), and before the first rip for the rip folder,
+where rips land until they are moved into the library (suggested: `~/Temp`).
+Both are saved in the config; `-l DIR` and `-w DIR` use other folders for one
+run. The library must exist: cdport never creates it, so a library on a NAS
+that is not mounted, or a mistyped path, gets nothing.
 
 ### Where a run begins
 
@@ -136,10 +138,11 @@ quit. Start offers:
 
 - **rip the disc** in the drive (the default when there is one; otherwise
   cdport waits for a disc),
-- **continue an unfinished album** from the working folder, with its next
+- **continue an unfinished album** from the rip folder, with its next
   open step,
 - **open an album folder**, any folder with audio files, to go through its
-  open steps (an album already in the library, say),
+  open steps (an album already in the library, say). Only rips are moved
+  into the library at the end; any other album stays where it is,
 - **edit the tags of an album folder**: only the tag editor, then back to
   Start. Nothing is written into the folder but the tags you save.
 
@@ -149,10 +152,10 @@ goes on after it. Finishing an album counts the steps left out as skipped.
 `--step` does the same from the command line, and `--edit-tags` is the
 tag editor alone, as Jewelcase's **Edit Tags** uses it.
 
-Every unfinished album in the working folder gets a small hidden state file
+Every album you work on gets a small hidden state file
 recording the finished steps. When a run is stopped (Ctrl+C, or `q` at a
 prompt), the next run offers to continue it. The file is deleted when the
-album is finished.
+album is finished. Start lists the unfinished albums in the rip folder.
 
 ### On a page in the browser (preview)
 
@@ -177,7 +180,7 @@ a rip. On the page:
   another disc or album. None of this works while a tool runs (a rip, or
   lyrembed). Unsaved changes in the tag editor are asked about first.
 - **Start shows the unfinished albums with their covers**, and asking for
-  an album folder lists folders to click through (the working folder, the
+  an album folder lists folders to click through (the rip folder, the
   library, home).
 - **Releases, albums and covers show their pictures** (from the Cover Art
   Archive; cdport fetches only the pictures its questions name).
@@ -363,7 +366,7 @@ instead of one on this computer:
 ```
 
 `server_key` is cdport's key in the server's `LYREMBED_API_KEYS_FILE`. The
-server sees only the library, not cdport's working folder, so the order
+server sees only the library, not cdport's rip folder, so for a rip the order
 changes: rip, tags, **finish** (the move into the library), **then lyrics**.
 The lyrics step says so when it comes up, and Finish leaves the lyrics open.
 After the move cdport asks the server: automatic mode runs there and shows its
@@ -372,12 +375,13 @@ mounted share). Interactive mode opens the album on the server's page: on
 cdport's page the tab goes there and **Done – back to cdport** brings it back;
 in the terminal your browser opens it, and Enter here says you're done.
 
-- An album you keep in the working folder (`k` at the end) gets its lyrics
-  from the lyrembed on this computer if there is one; the server can't see it.
+- A rip you keep in the rip folder (`k` at the end), and an album you open
+  from outside the library, get their lyrics from the lyrembed on this
+  computer if there is one; the server can't see them.
 - If the lyrics on the server are interrupted, the album stays in the library
   with its lyrics open: the start lists it among the unfinished albums, and
   continuing it asks the server again. Until then it keeps cdport's state file
-  (`.cdimport.json`); the working folder's `.cdport-lyrics-on-server.json`
+  (`.cdimport.json`); the rip folder's `.cdport-lyrics-on-server.json`
   lists such albums.
 - cdport names the album to the server by its own path when the server mounts
   the share where this computer does, else by its path inside the library,
@@ -387,8 +391,12 @@ in the terminal your browser opens it, and Enter here says you're done.
 
 ## Into the library
 
-At the end cdport offers to move the album to
-`<library>/<album artist>/<album folder>`. It never overwrites an existing
+At the end cdport offers to move a rip to
+`<library>/<album artist>/<album folder>`. An album you opened from anywhere
+else (the library, a NAS, a download) is finished where it is. If the library
+is not there (a NAS that is not mounted), cdport says so and keeps the rip in
+the rip folder; it creates the artist and album folders, never the library
+itself. It never overwrites an existing
 folder, with one exception: the other disc of a multi-disc album. cyanrip
 names every disc's folder after the album, so disc 2 finds disc 1's folder in
 the library. When that folder holds the same release (MusicBrainz release ID,
@@ -399,7 +407,7 @@ named apart (`2.01 - …`, `<album> CD2.cue`); identical copies such as
 `cover.jpg` are dropped, and any other file of the same name stops the merge.
 
 The rip log (`*.log`, cyanrip's AccurateRip record) does not go into the
-library: it is kept in `logs/` in the working folder, under a new name if an
+library: it is kept in `logs/` in the rip folder, under a new name if an
 older log has the same one. The cue sheet stays with the album. After the
 summary cdport goes back to Start.
 
@@ -443,7 +451,7 @@ config as it is (the `_` keys are comments). The most common settings:
 - `dir_scheme` is cyanrip's `-D` and must be relative. The default is
   cyanrip's own without the ` [FLAC]` suffix. Only the folder holding the
   tracks is kept: `{album_artist}/{album}` puts the album in
-  `<working folder>/<album>`; `library_layout` decides the artist folder.
+  `<rip folder>/<album>`; `library_layout` decides the artist folder.
 - Your own editors go under `"editors"`, each a list of command templates
   (the first one that exists is used). `{files}` as a whole argument expands
   to the track files; `{dir}` is the album folder:
@@ -489,9 +497,9 @@ The interface (`io.github.sobakah.cdport1` on `/io/github/sobakah/cdport`):
 | Call | What it does |
 |---|---|
 | `GetInfo() → a{sv}` | `Version`, `InterfaceVersion` (1), `LibraryDir`, `WorkDir`, `Editor` from the settings; `TagFormats` (`as`): the file extensions `EditTags` edits |
-| `UnfinishedAlbums() → as` | albums in the working folder with steps still open |
+| `UnfinishedAlbums() → as` | albums in the rip folder with steps still open |
 | `Import(a{sv} options) → (s run, s url)` | starts a run on its own page (as `cdport --web --no-browser`) and answers with the page's address, for the caller to open; options `Library` (as `-l`) and `Folder` (one of `UnfinishedAlbums`, to continue it) |
-| `EditTags(s folder, a{sv} options) → (s run, s url)` | cdport's tag editor on one album, on its own page (as `cdport FOLDER --edit-tags --web --no-browser`); the folder must hold files `TagFormats` names (FLAC, MP3, Ogg, Opus, M4A) and lie inside cdport's library, its working folder or the music folder; no options yet |
+| `EditTags(s folder, a{sv} options) → (s run, s url)` | cdport's tag editor on one album, on its own page (as `cdport FOLDER --edit-tags --web --no-browser`); the folder must hold files `TagFormats` names (FLAC, MP3, Ogg, Opus, M4A) and lie inside cdport's library, its rip folder or the music folder; no options yet |
 | `Runs() → a(ss)` | the runs still going, with their addresses |
 | `Stop(s run)` | as Ctrl+C: a running rip finishes first (a second Stop changes nothing) |
 | signal `Finished(s run, i exit_code, s album)` | a run ended; `album` is the folder it finished (after `EditTags`: the album's folder, renamed if its name changed), or empty |

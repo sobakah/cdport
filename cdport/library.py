@@ -38,10 +38,21 @@ class MoveError(Exception):
     pass
 
 
-def move_album(source: Path, target: Path) -> None:
-    """Move the album folder; never replaces or merges into an existing folder."""
+def move_album(source: Path, target: Path, root: Path) -> None:
+    """Move the album folder; never replaces or merges into an existing folder.
+
+    *root* (the library, or the folder the user named) must exist: only the
+    folders below it are created. A NAS that is not mounted leaves an empty
+    mount point, and a mistyped library path a new local folder; either
+    would quietly take albums meant for the library."""
     if target.exists():
         raise MoveError(f"{target} already exists - not overwriting it")
+    if not root.is_dir():
+        raise MoveError(f"{root} does not exist (is it mounted?); cdport does not create it")
+    try:
+        target.relative_to(root)
+    except ValueError:
+        raise MoveError(f"{target} is not inside {root}") from None
     target.parent.mkdir(parents=True, exist_ok=True)
     shutil.move(str(source), str(target))
 
@@ -108,7 +119,7 @@ def merge_disc(plan: DiscMerge, target: Path) -> None:
     """Move the disc's files into the album's library folder (see plan_disc_merge).
 
     All or nothing: when a move fails, the files moved so far go back, so
-    the disc is never left split between the working folder and the library.
+    the disc is never left split between the rip folder and the library.
     """
     moved: list[tuple[Path, Path]] = []
     try:

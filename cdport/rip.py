@@ -288,7 +288,7 @@ def rip(cyanrip: str, cfg: dict[str, Any], work_dir: Path, *, device: str = "",
         release: str = "", no_musicbrainz: bool = False,
         tags: ManualTags | None = None, paranoia: str = "",
         eject: bool | None = None) -> tuple[Path, Path | None]:
-    """Rip the disc into the working folder.
+    """Rip the disc into the rip folder.
 
     Returns the album folder and, when cyanrip left other files next to it,
     the staging folder that still holds them.

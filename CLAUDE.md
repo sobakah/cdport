@@ -117,7 +117,7 @@ cdport
  ├─ Cover         offered whenever an album is opened
  ├─ 3. Tags       cdport's editor (page) or Ear Tag/Kid3/Picard
  ├─ 4. Lyrics     lyrembed, automatic or interactive
- └─ 5. Finish     offer to move the album into the music library, summary,
+ └─ 5. Finish     offer to move a rip into the music library, summary,
                   then back to Start
 ```
 
@@ -176,12 +176,27 @@ front).
 - **Never install silently**: show the exact command, ask, use `sudo` only
   for system package managers. A missing optional tool disables exactly its
   step and says so there.
-- **Working folder and music library have no defaults.** On first use
-  cdport asks for both, prefilled with `~/Temp` and the desktop's music
-  folder (`XDG_MUSIC_DIR`), and saves `work_dir`/`library_dir`; `-w`/`-l`
-  override them for one run. A wrong value in the config falls back to that
-  setting's default and is reported; the rest still applies.
-- **Never overwrite an album in the library.** Rips land in the working
+- **Rip folder and music library have no defaults.** cdport asks for the
+  library on first use (prefilled with the desktop's music folder,
+  `XDG_MUSIC_DIR`) and for the rip folder (`work_dir`, prefilled with
+  `~/Temp`) only before the first rip (`ask_rip_folder`): cdport is mostly
+  started by other programs to open albums or edit tags, which never need
+  it. Both are saved; `-w`/`-l` override them for one run. A wrong value in
+  the config falls back to that setting's default and is reported; the rest
+  still applies. The user calls `work_dir` "the rip folder" (it was "the
+  working folder"; the key, `-w` and D-Bus `WorkDir` keep the old name).
+- **Only rips are moved.** Finish offers the move only for an album inside
+  the rip folder (`app.is_rip`); an album opened from anywhere else (the
+  library on a NAS, a download) is finished where it is. With a lyrembed
+  server such an album outside the library gets the local lyrembed: it
+  never reaches the library, so the server would never see it.
+- **cdport never creates the library.** `library.move_album` takes the root
+  (the library, or the parent of a folder the user typed) and refuses when
+  it does not exist; only the folders below are created. An unmounted NAS
+  leaves an empty mount point, and a mistyped path (`~/mnt/…` for
+  `/mnt/…`) once became a local folder that took an album. The first-use
+  question accepts only an existing library.
+- **Never overwrite an album in the library.** Rips land in the rip
   folder; at the end cdport *offers* the move. Exception, merging discs:
   cyanrip's `-D` scheme has no disc number, so disc 2 finds disc 1's library
   folder. `library.plan_disc_merge` offers to add the disc when that folder
@@ -213,7 +228,7 @@ front).
   {folder}"), read by lyrembed, Jewelcase and `dbus_service`. `{name}` is
   `config.program_name()`. The finished line names the newest album that got
   through its steps (`last_album`): a stopped one is not finished, and
-  lyrembed would announce its working folder as imported.
+  lyrembed would announce its folder in the rip folder as imported.
 - **The old name, cdimport, stays where other programs or old data depend
   on it** (the owner's decision; remove only when asked):
   - commands `cdimport` and `cdimport-cover` as aliases in `pyproject.toml`;
@@ -350,7 +365,7 @@ with `WebFront`.
   update check. The "finished" line names the folder afterwards (renamed
   when the album was), which D-Bus `Finished` passes on.
 - `ui.ask_path(..., folders=True)` lets the page list folders
-  (`/api/folders`, only while such a question is open; working folder,
+  (`/api/folders`, only while such a question is open; rip folder,
   library, home).
 - The page scrolls like a terminal: it follows new content only while the
   view is at the end, also inside a tool's output box. A ResizeObserver
@@ -382,14 +397,14 @@ with `WebFront`.
   the terminal (`proc.run`) and opens its own tab.
 - **lyrembed on a server** (`lyrembed.server`, `session.lyrembed_server`,
   `lyrembed_server.py`): the server sees only the library, so with one set
-  **the lyrics come after Finish**. `lyrics_step` on an album outside the
+  **the lyrics come after Finish**. `lyrics_step` on a rip outside the
   library says so and leaves lyrics open; `finish_step` does not skip them
   (`close_album(waiting)`): after the move the state file stays in the
-  library folder and `state.remember_waiting` lists it in the working folder
+  library folder and `state.remember_waiting` lists it in the rip folder
   (`unfinished_albums` reads that list); `continue_album` then goes on to
   `deferred_lyrics`. When the server's lyrics are done or skipped, the state
-  file goes and the entry with it (`lyrics_step`'s wrapper). An album kept in
-  the working folder gets the local lyrembed (`lyrics_step(local=True)`).
+  file goes and the entry with it (`lyrics_step`'s wrapper). A rip kept in
+  the rip folder gets the local lyrembed (`lyrics_step(local=True)`).
   `run_lyrics` is the one place that runs lyrembed, here or there: automatic
   = a run polled for its rows (`ui.pause`, so Stop and Ctrl+C reach it; they
   send the server's stop), interactive = the server's page with cdport's page
@@ -474,7 +489,7 @@ folder, so everything a caller needs has a call. The calls are in
 - `Folder` (Import) must be one of `UnfinishedAlbums`; `Library` an existing
   absolute folder. `EditTags`' folder must hold files of
   `audiotags.EXTENSIONS` (`GetInfo`'s `TagFormats`) and resolve inside the
-  config's library or working folder or the music folder (`editable_places`;
+  config's library or rip folder or the music folder (`editable_places`;
   not the home folder `music_dir_suggestion` may fall back to). Options are
   none yet; unknown ones are refused. `_busy_with` refuses a second run on
   the same album.

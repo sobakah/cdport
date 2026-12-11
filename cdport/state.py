@@ -83,7 +83,7 @@ def load(folder: Path) -> AlbumState:
 
 
 def unfinished_albums(work_dir: Path) -> list[AlbumState]:
-    """Album folders in the working folder with steps still open, then
+    """Album folders in the rip folder with steps still open, then
     albums in the library still waiting for lyrics from a server."""
     found = []
     if not work_dir.is_dir():
@@ -108,7 +108,7 @@ def unfinished_albums(work_dir: Path) -> list[AlbumState]:
 
 # Albums moved into the library before their lyrics, for lyrembed on a
 # server (it sees only the library): their state file went with them, and
-# this list in the working folder, where cdport looks for unfinished albums,
+# this list in the rip folder, where cdport looks for unfinished albums,
 # names them. An entry goes once its folder's state file is gone.
 WAITING_FILE_NAME = ".cdport-lyrics-on-server.json"
 

@@ -2,7 +2,7 @@
 
 With the music library on a NAS and lyrembed running there in server mode,
 cdport's lyrics step asks that lyrembed instead of starting one here. The
-server sees only its music folder, not cdport's working folder, so the
+server sees only its music folder, not cdport's rip folder, so the
 lyrics come after the album has moved into the library (app.py decides the
 order). Calls and answers are lyrembed's README, "The network API":
 
