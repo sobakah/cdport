@@ -14,7 +14,7 @@ from typing import Any
 from . import i18n
 from .i18n import tr
 
-__version__ = "1.4.1"
+__version__ = "1.5.0"
 
 NAME = "cdport"
 # The old name. The command stays as an alias: other programs (Jewelcase) may

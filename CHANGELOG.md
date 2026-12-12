@@ -4,7 +4,7 @@ All notable changes to cdport are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.5.0] — 2026-12-13
 
 ### Added
 
@@ -18,19 +18,14 @@ All notable changes to cdport are documented here. The format follows
 
 ### Fixed
 
-- In a toolbox, a lyrembed that doesn't start no longer gets the advice to install it inside the
-  toolbox too: the toolbox shares the host's lyrembed, and a second install would replace it. The
-  message now says to use a toolbox with your system's Fedora release.
-
-## [1.4.1] — 2026-12-12
-
-### Fixed
-
 - **Fedora Silverblue, Bluefin and other image-based systems:** the README's commands for a
   toolbox or distrobox ended in pipx's error "Cannot write the shared pip path". They now give
   pipx a temporary folder it accepts, as do cdport's own update of an install pinned to a release
   and the command it shows for installing lyrembed. The steps also say how to get a cyanrip that
   builds there.
+- In a toolbox, a lyrembed that doesn't start no longer gets the advice to install it inside the
+  toolbox too: the toolbox shares the host's lyrembed, and a second install would replace it. The
+  message now says to use a toolbox with your system's Fedora release.
 
 ## [1.4.0] — 2026-12-11
 
