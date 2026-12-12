@@ -77,7 +77,7 @@ cdport runs in a toolbox there, because cyanrip has to be built and the image ha
 From then on, start cdport from the app menu. It runs in the toolbox, and its page opens in your normal browser.
 
 - **"Cannot write the shared pip path"** is what pipx says without `TMPDIR=~/.cache`. A toolbox uses the system's `/tmp`, and pipx doesn't trust that folder there.
-- **lyrembed is already installed?** The home folder is shared, so leave its line out. If `lyrembed --version` fails in the toolbox, run `pipx reinstall lyrembed` there.
+- **lyrembed is already installed on the host?** Leave its line out: the toolbox shares your home folder, and with it that lyrembed. A second install would replace it. If `lyrembed --version` fails in the toolbox, the toolbox has another Fedora release than your system.
 - **In a terminal outside the toolbox**, `cdport` starts too, but cyanrip doesn't, so it can't rip.
 - For *Import a CD* on lyrembed's page, run `lyrembed --install` in the toolbox too.
 - After an upgrade to a newer Fedora, repeat the steps in a new toolbox, with `pipx reinstall cdport` and `pipx reinstall lyrembed` instead of the two `pipx install` lines. Then run `cdport --install-cyanrip`.

@@ -5105,11 +5105,14 @@ def test_in_a_toolbox_the_page_opens_in_the_hosts_browser(toolbox, monkeypatch):
 
 def test_in_a_toolbox_a_tool_from_the_host_is_named_as_such(toolbox, tmp_path):
     """The home folder is shared, so a lyrembed installed on the host is on
-    PATH in the container, but its Python isn't there."""
+    PATH in the container, but its Python may not be there. There is only one
+    pipx install of it, so the hint must not say to install it again."""
     launcher = tmp_path / "lyrembed"
     launcher.write_text("#!/nonexistent/python3\n")
     launcher.chmod(0o755)
-    assert "installed outside this container: install lyrembed inside it too" in tools.start_problem([str(launcher)])
+    problem = tools.start_problem([str(launcher)])
+    assert "installed with a Python this container doesn't have" in problem
+    assert "inside it too" not in problem  # a second install would replace the host's
 
 
 def test_in_a_container_pipx_install_gets_a_temporary_folder_in_the_home_folder(toolbox, tmp_path, monkeypatch):

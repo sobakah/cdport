@@ -59,8 +59,11 @@ def start_problem(cmd: list[str]) -> str | None:
     except OSError as exc:
         reason = exc.strerror or str(exc)
         if container.container() is not None:
-            # The home folder is shared: a pipx install from the host is on PATH here, its Python isn't.
-            reason += f" - it is installed outside this container: install {Path(cmd[0]).name} inside it too"
+            # The home folder is shared, and with it pipx's installs: one made on the host (or in
+            # another container) is on PATH here, but its Python may not be. Installing it "here
+            # too" would replace the host's copy, so the remedy is a container with the host's release.
+            reason += (" - it was installed with a Python this container doesn't have. Use a toolbox "
+                       "with your system's Fedora release (see cdport's README)")
         elif "pipx" in str(Path(cmd[0]).resolve()):
             reason += f" - its pipx environment is broken; repair it with: pipx reinstall {Path(cmd[0]).name}"
         return reason

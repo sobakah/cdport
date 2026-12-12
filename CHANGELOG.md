@@ -4,6 +4,14 @@ All notable changes to cdport are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- In a toolbox, a lyrembed that doesn't start no longer gets the advice to install it inside the
+  toolbox too: the toolbox shares the host's lyrembed, and a second install would replace it. The
+  message now says to use a toolbox with your system's Fedora release.
+
 ## [1.4.1] — 2026-12-12
 
 ### Fixed
