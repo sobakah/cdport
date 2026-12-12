@@ -1,8 +1,7 @@
 """A newer cdport: found by the release tags on GitHub, installed by pipx.
 
-Built after picktag's update check (core/selfupdate.py there, 2026-10-27).
-The repository is private, so the check asks git (``git ls-remote``), which
-uses the same access as ``pipx install`` (``gh auth setup-git``); it never
+Built after picktag's update check (core/selfupdate.py there). The check asks
+git (``git ls-remote``), which has the access ``pipx install`` has; it never
 prompts for a password. A pipx install is updated by pipx: ``pipx upgrade``
 for an install from the repository, ``pipx install --force`` with the new tag
 for one pinned to a release (it stays pinned). Any other install gets the
@@ -22,6 +21,7 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
+from . import container
 from .config import NAME, OLD_NAME, __version__
 
 REPO = "https://github.com/sobakah/cdport.git"
@@ -88,6 +88,20 @@ def pipx_metadata(prefix: str | Path | None = None) -> dict | None:
         return None
 
 
+def pipx_install() -> list[str]:
+    """``pipx install`` as it works where cdport runs.
+
+    A toolbox or distrobox has the host's /tmp, whose owner (the host's root)
+    is nobody in there. pipx builds new environments in the temporary folder
+    and refuses one like that ("Cannot write the shared pip path"), so it gets
+    one in the home folder. ``pipx upgrade`` and ``reinstall`` don't need it.
+    """
+    if container.container() is None:
+        return ["pipx", "install"]
+    cache = Path.home() / ".cache"  # a TMPDIR that doesn't exist would be ignored
+    return ["env", f"TMPDIR={cache if cache.is_dir() else Path.home()}", "pipx", "install"]
+
+
 def how_installed(version: str, prefix: str | Path | None = None,
                   package_dir: Path = Path(__file__).resolve().parent) -> Install:
     """The way to version for this install (prefix: its venv, sys.prefix)."""
@@ -99,16 +113,17 @@ def how_installed(version: str, prefix: str | Path | None = None,
         pipx = shutil.which("pipx") or "pipx"
         pinned = re.match(r"(.*git\+.+?\.git)@[^/]+$", url)
         if pinned:  # a release named in the address: the new one, still pinned
-            argv = [pipx, "install", "--force", *meta.get("venv_args", []),
+            shown = [*pipx_install(), "--force", *meta.get("venv_args", []),
                     *(["--pip-args", shlex.join(main["pip_args"])] if main.get("pip_args") else []),
                     f"{pinned.group(1)}@{version}"]
         else:
-            argv = [pipx, "upgrade", name]
-        return Install("pipx", shlex.join(["pipx", *argv[1:]]), argv)
+            shown = ["pipx", "upgrade", name]
+        at = shown.index("pipx")
+        return Install("pipx", shlex.join(shown), [*shown[:at], pipx, *shown[at + 1:]])
     top = package_dir.parent
     if (top / ".git").exists():
         return Install("checkout", f"git -C {shlex.quote(str(top))} pull")
-    return Install("other", f"pipx install --force git+{REPO}@{version}")
+    return Install("other", shlex.join([*pipx_install(), "--force", f"git+{REPO}@{version}"]))
 
 
 def remember(state_file: Path, found: str) -> str | None:

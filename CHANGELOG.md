@@ -4,6 +4,16 @@ All notable changes to cdport are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- **Fedora Silverblue, Bluefin and other image-based systems:** the README's commands for a
+  toolbox or distrobox ended in pipx's error "Cannot write the shared pip path". They now give
+  pipx a temporary folder it accepts, as do cdport's own update of an install pinned to a release
+  and the command it shows for installing lyrembed. The steps also say how to get a cyanrip that
+  builds there.
+
 ## [1.4.0] — 2026-12-11
 
 ### Changed

@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
+import shlex
 import shutil
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from . import container, proc
+from . import container, proc, selfupdate
 from .config import expand
 
 
@@ -154,5 +155,6 @@ def read_os_release(path: Path = Path("/etc/os-release")) -> dict[str, str]:
     return values
 
 
-# The repository is private for now: this needs access to it on GitHub.
-LYREMBED_INSTALL_HINT = "pipx install git+https://github.com/sobakah/lyrembed.git"
+def lyrembed_install_hint() -> str:
+    """The command that installs lyrembed where cdport runs."""
+    return shlex.join([*selfupdate.pipx_install(), "git+https://github.com/sobakah/lyrembed.git"])

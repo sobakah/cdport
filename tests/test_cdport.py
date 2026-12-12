@@ -5112,6 +5112,21 @@ def test_in_a_toolbox_a_tool_from_the_host_is_named_as_such(toolbox, tmp_path):
     assert "installed outside this container: install lyrembed inside it too" in tools.start_problem([str(launcher)])
 
 
+def test_in_a_container_pipx_install_gets_a_temporary_folder_in_the_home_folder(toolbox, tmp_path, monkeypatch):
+    """The host's /tmp belongs to nobody in a toolbox, and pipx refuses to
+    build an environment there: "Cannot write the shared pip path"."""
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setattr(selfupdate.shutil, "which", lambda name: f"/usr/bin/{name}")
+    url = "git+https://github.com/sobakah/cdport.git"
+    venv = pipx_venv(tmp_path, f"{url}@1.0.0")
+    assert selfupdate.how_installed("1.1.0", venv).argv == [
+        "env", f"TMPDIR={tmp_path}", "/usr/bin/pipx", "install", "--force", f"{url}@1.1.0"]
+    (tmp_path / ".cache").mkdir()
+    how = selfupdate.how_installed("1.1.0", venv)
+    assert how.command == f"env TMPDIR={tmp_path}/.cache pipx install --force {url}@1.1.0"
+    assert tools.lyrembed_install_hint().startswith(f"env TMPDIR={tmp_path}/.cache pipx install git+")
+
+
 def test_on_an_image_based_system_cyanrip_is_not_installed_with_dnf(tmp_path, monkeypatch):
     """Silverblue's dnf can't install: cdport says to use a toolbox instead."""
     from cdport import container

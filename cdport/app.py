@@ -253,7 +253,7 @@ def check_tools(session: Session) -> None:
         ui.check("lyrembed", ui.tilde(session.lyrembed), True)
     elif not session.lyrembed_problem:
         ui.check("lyrembed", "not found: the lyrics step is disabled", False,
-                 f"To install: {tools.LYREMBED_INSTALL_HINT}")
+                 f"To install: {tools.lyrembed_install_hint()}")
     offer_self_update(session)
     ui.gap()
     ui.field("Rips", ui.tilde(session.work_dir) if session.work_dir else "- (asked at the first rip)")
@@ -1328,7 +1328,7 @@ def _lyrics_step(session: Session, album: AlbumState, server: lyrembed_server.Se
         album.mark("lyrics", skipped=True)
         return True
     if server is None and not session.lyrembed:
-        ui.warn(f"lyrembed is not installed, skipping. To install: {tools.LYREMBED_INSTALL_HINT}")
+        ui.warn(f"lyrembed is not installed, skipping. To install: {tools.lyrembed_install_hint()}")
         album.mark("lyrics", skipped=True)
         return True
     mode = session.options.lyrics or session.cfg["lyrics_mode"]
