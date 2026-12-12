@@ -26,7 +26,10 @@ from pathlib import Path
 from typing import Callable
 from urllib.parse import parse_qs, urlsplit
 
-from . import app, config, container, cover, proc, tageditor, tags, ui
+import html
+
+from . import app, config, container, cover, i18n, proc, tageditor, tags, ui
+from .i18n import mark, tr
 
 log = logging.getLogger(__name__)
 
@@ -217,7 +220,8 @@ class WebFront(ui.Front):
         if isinstance(answer, Cancelled):
             raise answer
         if isinstance(answer, ui.Jump):
-            self.message("answer", f"Went to {TARGET_NAMES.get(answer.target, answer.target)}", prompt=prompt)
+            self.message("answer", tr(TARGET_NAMES[answer.target]) if answer.target in TARGET_NAMES else answer.target,
+                         prompt=prompt)
             raise answer
         # What was answered stays in the page's history, as in a terminal.
         self.message("answer", _answer_text(kind, answer, details), prompt=prompt)
@@ -228,20 +232,20 @@ class WebFront(ui.Front):
         with self._cond:
             question = self.question
             if question is None or question["id"] != qid:
-                raise ApiError(409, "That question is no longer open.")
+                raise ApiError(409, tr("That question is no longer open."))
             kind = question["kind"]
             if kind == "choose":
                 keys = [key for key, _ in question["options"]]
                 if value not in keys:
-                    raise ApiError(400, f"Choose one of: {', '.join(keys)}")
+                    raise ApiError(400, tr("Choose one of: {keys}", keys=", ".join(keys)))
             elif kind == "confirm":
                 if not isinstance(value, bool):
-                    raise ApiError(400, "Answer yes or no.")
+                    raise ApiError(400, tr("Answer yes or no."))
             elif kind == "tag_editor":
                 value = (question["folder"], value if value in ("done", "cover") else "done")
             elif kind in ("ask", "ask_path"):
                 if not isinstance(value, str):
-                    raise ApiError(400, "Expected text.")
+                    raise ApiError(400, tr("Expected text."))
                 value = value.strip()
                 if kind == "ask" and not value:
                     value = question.get("default", "")
@@ -288,17 +292,17 @@ class WebFront(ui.Front):
         wait for a disc) raises ui.Jump in the flow, which goes there."""
         with self._cond:
             if target not in self.targets:
-                raise ApiError(409, "cdport cannot go there from here.")
+                raise ApiError(409, tr("cdport cannot go there from here."))
             if self.tool_running:
-                raise ApiError(409, "A tool is running. Wait for it, or stop it first.")
+                raise ApiError(409, tr("A tool is running. Wait for it, or stop it first."))
             if self._stopping:
-                raise ApiError(409, "cdport is stopping.")
+                raise ApiError(409, tr("cdport is stopping."))
             if self.question is not None:
                 self._answers[self.question["id"]] = ui.Jump(target)
             elif self._pausing:
                 self._jump = ui.Jump(target)
             else:
-                raise ApiError(409, "cdport is busy; try again in a moment.")
+                raise ApiError(409, tr("cdport is busy; try again in a moment."))
             self._cond.notify_all()
 
     def finish(self, code: int) -> None:
@@ -368,11 +372,11 @@ class WebFront(ui.Front):
             source = self._images.get(image_id)
             cached = self._image_cache.get(image_id)
         if source is None:
-            raise ApiError(404, "No such picture.")
+            raise ApiError(404, tr("No such picture."))
         if isinstance(cached, tageditor.TagEditError):  # an album without a cover
             raise ApiError(404, str(cached))
         if isinstance(cached, Exception):  # the file could not be read
-            raise ApiError(502, f"Cannot get the picture: {cached}")
+            raise ApiError(502, tr("Cannot get the picture: {reason}", reason=cached))
         if cached is not None:
             return cached
         _, value = source
@@ -380,9 +384,9 @@ class WebFront(ui.Front):
             data = cover.http_get(value)
             mime, _ = cover.image_type(data)
         except cover.NotFound as exc:
-            raise ApiError(404, "There is no such cover.") from exc
+            raise ApiError(404, tr("There is no such cover.")) from exc
         except (cover.CoverError, OSError) as exc:
-            raise ApiError(502, f"Cannot get the picture: {exc}") from exc
+            raise ApiError(502, tr("Cannot get the picture: {reason}", reason=exc)) from exc
         with self._cond:
             self._image_cache[image_id] = (data, mime)
         return data, mime
@@ -411,7 +415,7 @@ class WebFront(ui.Front):
         wants to change the cover."""
         self._tags_moved = moved
         try:
-            folder_now, then = self._ask("tag_editor", "Edit the tags", folder=str(folder))
+            folder_now, then = self._ask("tag_editor", tr("Edit the tags"), folder=str(folder))
         finally:
             self._tags_moved = None
         return Path(folder_now), then
@@ -421,7 +425,7 @@ class WebFront(ui.Front):
         with self._cond:
             question = self.question
             if question is None or question["kind"] != "tag_editor":
-                raise ApiError(409, "The tag editor is not open.")
+                raise ApiError(409, tr("The tag editor is not open."))
             return Path(question["folder"])
 
     def moved_tags(self, folder: Path) -> None:
@@ -474,7 +478,8 @@ class WebFront(ui.Front):
 
 
 # What the page's history says when the user went elsewhere (ui.Jump).
-TARGET_NAMES = {"start": "the start", "cover": "the cover", "tags": "Tags", "lyrics": "Lyrics", "finish": "Finish"}
+TARGET_NAMES = mark({"start": "Went to the start", "cover": "Went to the cover", "tags": "Went to Tags",
+                     "lyrics": "Went to Lyrics", "finish": "Went to Finish"})
 
 
 def _answer_text(kind: str, answer: object, details: dict) -> str:
@@ -484,12 +489,12 @@ def _answer_text(kind: str, answer: object, details: dict) -> str:
                 return description.split("\n")[0]
         return str(answer)
     if kind == "confirm":
-        return "Yes" if answer else "No"
+        return tr("Yes") if answer else tr("No")
     if kind == "wait":
-        return "Done"
+        return tr("Done")
     if kind == "tag_editor":
-        return "Change the cover" if answer[1] == "cover" else "Tags edited"
-    return str(answer) if answer else "(empty)"
+        return tr("Change the cover") if answer[1] == "cover" else tr("Tags edited")
+    return str(answer) if answer else tr("(empty)")
 
 
 # --- the flow in its thread ------------------------------------------------------
@@ -551,7 +556,7 @@ class Run:
             self.front.restart()
         except Exception as exc:  # shown on the page, not lost in the thread
             log.exception("the run failed")
-            self.front.message("error", f"cdport stopped on an error: {exc}")
+            self.front.message("error", tr("cdport stopped on an error: {reason}", reason=exc))
         finally:
             if self.restart is None:
                 self.front.finish(code)
@@ -565,6 +570,18 @@ class Run:
 
 
 # --- HTTP --------------------------------------------------------------------
+_IN_HTML = re.compile(r"\{\{(.+?)\}\}")
+
+
+def _translated(page: str) -> str:
+    """An HTML file of static/ in cdport's language: {{texts}} in it are
+    translated, @catalogue@ is what the page's own code translates with (as
+    lyrembed's web.py does)."""
+    page = _IN_HTML.sub(lambda match: html.escape(tr(match.group(1))), page)
+    return page.replace("@language@", i18n.language().replace("_", "-")).replace(
+        "@catalogue@", i18n.page_catalogue(i18n.language()))
+
+
 class _Server(ThreadingHTTPServer):
     daemon_threads = True
 
@@ -621,22 +638,22 @@ class _Handler(BaseHTTPRequestHandler):
 
     def _body(self, json_required: bool) -> dict:
         if self.headers.get("Origin", "") != f"http://{self.headers.get('Host', '')}":
-            raise ApiError(403, "Requests must come from cdport's own page.")
+            raise ApiError(403, tr("Requests must come from cdport's own page."))
         length = int(self.headers.get("Content-Length") or 0)
         if length > MAX_BODY:
-            raise ApiError(413, "Request too large.")
+            raise ApiError(413, tr("Request too large."))
         raw = self.rfile.read(length) if length else b""
         if not json_required:
             return {}
         # A form on another site cannot send this type without asking first.
         if not self.headers.get("Content-Type", "").startswith("application/json"):
-            raise ApiError(415, "Expected JSON.")
+            raise ApiError(415, tr("Expected JSON."))
         try:
             data = json.loads(raw or b"{}")
         except ValueError as exc:
-            raise ApiError(400, f"Invalid JSON: {exc}") from exc
+            raise ApiError(400, tr("Invalid JSON: {reason}", reason=exc)) from exc
         if not isinstance(data, dict):
-            raise ApiError(400, "Expected a JSON object.")
+            raise ApiError(400, tr("Expected a JSON object."))
         return data
 
     def _send(self, status: int, body: bytes, content_type: str, headers: dict | None = None) -> None:
@@ -657,18 +674,18 @@ class _Handler(BaseHTTPRequestHandler):
     def _dispatch(self, method: str) -> None:
         try:
             if not self._host_ok():
-                raise ApiError(400, "Unexpected host.")
+                raise ApiError(400, tr("Unexpected host."))
             url = urlsplit(self.path)
             if method == "GET" and url.path == "/":
                 self._index(url.query)
                 return
             if not self._authorized():
-                raise ApiError(403, "Open cdport through the address it printed in the terminal.")
+                raise ApiError(403, tr("Open cdport through the address it printed in the terminal."))
             if method == "GET" and url.path.startswith("/static/"):
                 self._static(url.path[len("/static/"):])
                 return
             if not url.path.startswith("/api/"):
-                raise ApiError(404, "Not found.")
+                raise ApiError(404, tr("Not found."))
             if method == "GET" and url.path.startswith("/api/image/"):
                 data, mime = self.server.run.front.image(url.path[len("/api/image/"):])
                 self._send(200, data, mime)
@@ -694,7 +711,7 @@ class _Handler(BaseHTTPRequestHandler):
                 self._send(exc.status, exc.message.encode("utf-8"), "text/plain; charset=utf-8")
         except Exception as exc:  # a bug must not kill the server thread silently
             log.exception("web request failed: %s %s", method, self.path)
-            self._send_json(500, {"error": f"Internal error: {exc}"})
+            self._send_json(500, {"error": tr("Internal error: {reason}", reason=exc)})
 
     def _index(self, query: str) -> None:
         given = (parse_qs(query).get("token") or [""])[0]
@@ -707,18 +724,21 @@ class _Handler(BaseHTTPRequestHandler):
             })
             return
         if not self._authorized():
-            raise ApiError(403, "Open cdport through the address it printed in the terminal.")
+            raise ApiError(403, tr("Open cdport through the address it printed in the terminal."))
         self._static("index.html")
 
     def _static(self, name: str) -> None:
         target = (STATIC_DIR / name).resolve()
         if STATIC_DIR.resolve() not in target.parents or not target.is_file():
-            raise ApiError(404, "Not found.")
+            raise ApiError(404, tr("Not found."))
         content_type = _CONTENT_TYPES.get(target.suffix)
         if content_type is None:
-            raise ApiError(404, "Not found.")
-        headers = {"Content-Security-Policy": _CSP} if target.suffix == ".html" else None
-        self._send(200, target.read_bytes(), content_type, headers)
+            raise ApiError(404, tr("Not found."))
+        if target.suffix == ".html":
+            self._send(200, _translated(target.read_text(encoding="utf-8")).encode(), content_type,
+                       {"Content-Security-Policy": _CSP})
+        else:
+            self._send(200, target.read_bytes(), content_type)
 
     def _api(self, method: str, path: str, query: dict, body: dict):
         run = self.server.run
@@ -731,11 +751,11 @@ class _Handler(BaseHTTPRequestHandler):
             # without the page asking ten times a second.
             front.wait_for_change(since_rev, timeout=5.0 if since_rev else 0)
             return {**front.snapshot(since_rev), "instance": run.instance, "returnUrl": run.back_url,
-                    "returnName": run.back_name or "the previous page"}
+                    "returnName": run.back_name or tr("the previous page")}
         if method == "POST" and path == "/api/answer":
             qid = body.get("id")
             if not isinstance(qid, int):
-                raise ApiError(400, "Which question?")
+                raise ApiError(400, tr("Which question?"))
             front.answer(qid, body.get("value"))
             return {"ok": True}
         if method == "GET" and path == "/api/tags":
@@ -759,13 +779,13 @@ class _Handler(BaseHTTPRequestHandler):
         if method == "POST" and path == "/api/goto":
             target = body.get("target")
             if not isinstance(target, str):
-                raise ApiError(400, "Where to?")
+                raise ApiError(400, tr("Where to?"))
             front.jump(target)
             return {"ok": True}
         if method == "GET" and path == "/api/album-cover":
             album = front.album
             if album is None:
-                raise ApiError(404, "No album is open.")
+                raise ApiError(404, tr("No album is open."))
             try:
                 data, mime = tageditor.album_cover(Path(album["folder"]))
             except (tageditor.TagEditError, OSError) as exc:
@@ -774,7 +794,7 @@ class _Handler(BaseHTTPRequestHandler):
             return None
         if method == "GET" and path == "/api/folders":
             if not front.folders_open():
-                raise ApiError(409, "cdport is not asking for a folder.")
+                raise ApiError(409, tr("cdport is not asking for a folder."))
             return folder_listing((query.get("path") or [""])[0], run.session)
         if method == "POST" and path == "/api/stop-tool":
             return {"stopped": proc.interrupt_tool()}
@@ -782,12 +802,12 @@ class _Handler(BaseHTTPRequestHandler):
             if front.finished is not None:
                 return {"ok": True}
             if front.tool_running:
-                raise ApiError(409, "A tool is running. Stop it first; cdport then asks what to do.")
+                raise ApiError(409, tr("A tool is running. Stop it first; cdport then asks what to do."))
             run.stop()
             return {"ok": True}
         if method == "POST" and path in ("/api/ping", "/api/closing", "/api/close"):
             return {"ok": True}
-        raise ApiError(404, "Not found.")
+        raise ApiError(404, tr("Not found."))
 
 
 MAX_FOLDER_ENTRIES = 500
@@ -797,18 +817,20 @@ def folder_listing(raw: str, session: app.Session) -> dict:
     """Subfolders of *raw* for the page's folder picker (a browser cannot
     hand out paths), and the places to start from: the rip folder and
     the library. Only while the flow asks for a folder (folders_open)."""
-    places = [(name, folder) for name, folder in (("Rip folder", session.work_dir),
-                                                   ("Library", session.library_dir)) if folder]
-    places.append(("Home", Path.home()))
+    # key: the page's icon; name: what it shows.
+    places = [(key, name, folder) for key, name, folder in (("rips", tr("Rip folder"), session.work_dir),
+                                                             ("library", tr("Library"), session.library_dir))
+              if folder]
+    places.append(("home", tr("Home"), Path.home()))
     if raw:
         path = Path(raw).expanduser()
     else:
-        path = next((folder for _, folder in places if folder.is_dir()), Path.home())
+        path = next((folder for _, _, folder in places if folder.is_dir()), Path.home())
     try:
         path = path.resolve()
         entries = sorted(path.iterdir(), key=lambda p: p.name.lower())
     except OSError as exc:
-        raise ApiError(400, f"Cannot open {path}: {exc.strerror or exc}") from exc
+        raise ApiError(400, tr("Cannot open {folder}: {reason}", folder=path, reason=exc.strerror or exc)) from exc
     dirs, audio = [], 0
     for entry in entries:
         if entry.name.startswith("."):
@@ -827,7 +849,7 @@ def folder_listing(raw: str, session: app.Session) -> dict:
         "dirs": dirs[:MAX_FOLDER_ENTRIES],
         "truncated": len(dirs) > MAX_FOLDER_ENTRIES,
         "audioFiles": audio,
-        "places": [{"name": name, "path": str(folder)} for name, folder in places],
+        "places": [{"key": key, "name": name, "path": str(folder)} for key, name, folder in places],
     }
 
 
@@ -873,7 +895,8 @@ def serve(session: app.Session, open_browser: bool = True, port: int = 0,
     except OSError as exc:
         if not restarted:
             raise
-        _say(f"The page's port {port} is no longer free ({exc.strerror or exc}); it has a new address.")
+        _say(tr("The page's port {port} is no longer free ({reason}); it has a new address.", port=port,
+                reason=exc.strerror or exc))
         token = secrets.token_urlsafe(24)
         server = _Server(run, token, 0)
         open_browser = True
@@ -885,13 +908,13 @@ def serve(session: app.Session, open_browser: bool = True, port: int = 0,
     _say(RUNNING_LINE.format(name=config.program_name(), url=url))
     opened = open_browser and container.open_url(url)
     if back:
-        _say(f"When the run is done, its page leads back to {back[1] or 'the previous page'}.")
+        _say(tr("When the run is done, its page leads back to {name}.", name=back[1] or tr("the previous page")))
     else:
         if restarted and not open_browser:
-            _say("The page that was open reloads by itself.")
+            _say(tr("The page that was open reloads by itself."))
         elif not opened:
-            _say("Open that address in your browser.")
-        _say("Close the page when done, or press Ctrl+C here.")
+            _say(tr("Open that address in your browser."))
+        _say(tr("Close the page when done, or press Ctrl+C here."))
     sys.stdout.flush()
     page_gone = False
     try:
@@ -904,7 +927,7 @@ def serve(session: app.Session, open_browser: bool = True, port: int = 0,
                 break
             if (unvisited and server.last_contact is None and time.monotonic() - began > unvisited
                     and run.prevent_start()):
-                _say(f"Nobody opened the page within {unvisited / 60:.0f} minutes; ending.")
+                _say(tr("Nobody opened the page within {minutes} minutes; ending.", minutes=f"{unvisited / 60:.0f}"))
                 break
             if server.page_gone() and not run.front.away:
                 # Closed before its first request started the flow: nothing

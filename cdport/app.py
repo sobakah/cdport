@@ -13,6 +13,7 @@ from typing import Any
 from . import (config, container, cover, covertool, disc, install, isrc, library, lyrembed_server, lyrics,
                musicbrainz, proc, rip, selfupdate, state, tags, tools, ui)
 from .config import expand
+from .i18n import mark, tr, trn
 from .state import AlbumState
 
 POLL_SECONDS = 2
@@ -120,7 +121,8 @@ def run(session: Session) -> int:
             continue_album(session, album, first)
         except ui.Jump:  # back to the start: the album stays as it is
             if album.next_step() is not None and album.path.exists():
-                ui.info(f"{album.folder.name} keeps its finished steps; continue it from the start any time.")
+                ui.info(tr("{album} keeps its finished steps; continue it from the start any time.",
+                           album=album.folder.name))
             continue
         if album.next_step() is None:
             session.last_album = album
@@ -135,7 +137,7 @@ def edit_tags_run(session: Session) -> int:
     and no state file: the album may be one in the library."""
     folder = session.options.folder
     if folder is None:
-        ui.error("--edit-tags needs an album folder.")
+        ui.error(tr("--edit-tags needs an album folder."))
         return 2
     album = edit_tags_only(session, folder)
     if album is None:
@@ -155,15 +157,15 @@ def ask_missing_folders(session: Session) -> None:
     only when a disc is ripped (ask_rip_folder): a run that only opens
     albums or edits tags never needs it."""
     if session.library_dir is None:
-        ask_folders(session, [("library_dir", "Music library (your rips are moved here at the end)",
+        ask_folders(session, [("library_dir", tr("Music library (your rips are moved here at the end)"),
                                config.music_dir_suggestion())])
 
 
 def ask_rip_folder(session: Session) -> None:
     """Ask where rips land when the config does not say, before the first rip."""
     if session.work_dir is None:
-        ask_folders(session, [("work_dir", "Rip folder (rips land here first, until they are moved "
-                                           "into the library)", WORK_DIR_SUGGESTION)])
+        ask_folders(session, [("work_dir", tr("Rip folder (rips land here first, until they are moved "
+                                              "into the library)"), WORK_DIR_SUGGESTION)])
 
 
 def ask_folders(session: Session, questions: list[tuple[str, str, str]]) -> None:
@@ -172,36 +174,36 @@ def ask_folders(session: Session, questions: list[tuple[str, str, str]]) -> None
     or a NAS that is not mounted shows here rather than at the end of a rip.
     The rip folder is created when needed."""
     ui.gap()
-    ui.info("cdport needs to know where to put albums. The answer is saved in "
-            f"{ui.tilde(session.config_path)}; change it there later.")
-    ui.dim("Edit the suggestion or press Enter to accept it.")
+    ui.info(tr("cdport needs to know where to put albums. The answer is saved in {file}; change it there later.",
+               file=ui.tilde(session.config_path)))
+    ui.dim(tr("Edit the suggestion or press Enter to accept it."))
     answers = {}
     for key, prompt, suggestion in questions:
         while True:
             answer = ui.ask_path(prompt, suggestion)
             if not answer:
-                ui.warn("A folder is needed.")
+                ui.warn(tr("A folder is needed."))
                 continue
             path = expand(answer)
             if path.exists() and not path.is_dir():
-                ui.warn(f"{ui.tilde(path)} is a file, not a folder.")
+                ui.warn(tr("{path} is a file, not a folder.", path=ui.tilde(path)))
                 continue
             if key == "library_dir" and not path.is_dir():
-                ui.warn(f"{ui.tilde(path)} does not exist; cdport does not create the library. "
-                        "Create or mount it first, or name another folder.")
+                ui.warn(tr("{path} does not exist; cdport does not create the library. "
+                           "Create or mount it first, or name another folder.", path=ui.tilde(path)))
                 suggestion = answer
                 continue
             break
         if not path.exists():
-            ui.dim(f"{ui.tilde(path)} does not exist yet; it is created when needed.")
+            ui.dim(tr("{path} does not exist yet; it is created when needed.", path=ui.tilde(path)))
         answers[key] = ui.tilde(path)
         session.cfg[key] = answers[key]
         setattr(session, key, path)
     try:
         config.remember(session.config_path, answers)
-        ui.success(f"Saved in {ui.tilde(session.config_path)}.")
+        ui.success(tr("Saved in {file}.", file=ui.tilde(session.config_path)))
     except (OSError, ValueError) as exc:
-        ui.warn(f"Used for this run, but saving failed: {exc}")
+        ui.warn(tr("Used for this run, but saving failed: {reason}", reason=exc))
 
 
 # --- 0. Tools ----------------------------------------------------------------
@@ -210,13 +212,14 @@ INDENT = " " * (4 + ui.LABEL_WIDTH)
 
 
 def check_tools(session: Session) -> None:
-    ui.step(0, "Tools")
+    ui.step(0, tr("Tools"))
     cfg = session.cfg
     session.cyanrip = tools.find_cyanrip(cfg)
     session.lyrembed = tools.find_lyrembed(cfg)
 
     if session.cyanrip and (problem := tools.start_problem([session.cyanrip, install.VERSION_OPTION])):
-        ui.check("cyanrip", f"{ui.tilde(session.cyanrip)} does not start: {problem}", False)
+        ui.check("cyanrip", tr("{path} does not start: {reason}", path=ui.tilde(session.cyanrip), reason=problem),
+                 False)
         session.cyanrip = None
     if session.cyanrip:
         installed = install.installed_version(session.cyanrip)
@@ -226,38 +229,39 @@ def check_tools(session: Session) -> None:
         if installed and not session.options.install_cyanrip:
             offer_cyanrip_update(session, installed)
     else:
-        ui.check("cyanrip", "not found: only albums ripped earlier can be continued", False)
+        ui.check("cyanrip", tr("not found: only albums ripped earlier can be continued"), False)
     if session.options.install_cyanrip or not session.cyanrip:
         offer_cyanrip_install(session)
 
     editor_key = session.options.editor or cfg["editor"]
     if editor_key == "skip":
-        ui.check("editor", "skipped (config)", None)
+        ui.check(tr("editor"), tr("skipped (config)"), None)
     else:
         editor = tools.editor_or_fallback(cfg, editor_key)
         name = cfg["editors"].get(editor_key, {}).get("name", editor_key)
         if editor and editor.key == editor_key:
-            ui.check("editor", editor.name, True)
+            ui.check(tr("editor"), editor.name, True)
         elif editor:
-            ui.check("editor", f"{editor.name} ({name} not found)", True)
+            ui.check(tr("editor"), tr("{editor} ({wanted} not found)", editor=editor.name, wanted=name), True)
         else:
-            ui.check("editor", f"{name} not found", False)
+            ui.check(tr("editor"), tr("{editor} not found", editor=name), False)
 
     if session.lyrembed and (problem := tools.start_problem([session.lyrembed, "--version"])):
         if not cfg["lyrembed"]["server"]:
-            ui.check("lyrembed", f"{ui.tilde(session.lyrembed)} does not start: {problem}", False)
+            ui.check("lyrembed", tr("{path} does not start: {reason}", path=ui.tilde(session.lyrembed),
+                                    reason=problem), False)
         session.lyrembed, session.lyrembed_problem = None, problem
     if cfg["lyrembed"]["server"]:
         check_lyrembed_server(session)
     elif session.lyrembed:
         ui.check("lyrembed", ui.tilde(session.lyrembed), True)
     elif not session.lyrembed_problem:
-        ui.check("lyrembed", "not found: the lyrics step is disabled", False,
-                 f"To install: {tools.lyrembed_install_hint()}")
+        ui.check("lyrembed", tr("not found: the lyrics step is disabled"), False,
+                 tr("To install: {command}", command=tools.lyrembed_install_hint()))
     offer_self_update(session)
     ui.gap()
-    ui.field("Rips", ui.tilde(session.work_dir) if session.work_dir else "- (asked at the first rip)")
-    ui.field("Library", ui.tilde(session.library_dir) if session.library_dir else "-")
+    ui.field(tr("Rips"), ui.tilde(session.work_dir) if session.work_dir else tr("- (asked at the first rip)"))
+    ui.field(tr("Library"), ui.tilde(session.library_dir) if session.library_dir else "-")
 
 
 def check_lyrembed_server(session: Session) -> None:
@@ -265,17 +269,17 @@ def check_lyrembed_server(session: Session) -> None:
     the start; the lyrics step asks again whatever this says."""
     cfg = session.cfg["lyrembed"]
     server = session.lyrembed_server = lyrembed_server.Server(cfg["server"], cfg["server_key"])
-    here = (f"Here: {ui.tilde(session.lyrembed)}, for albums it cannot see."
+    here = (tr("Here: {path}, for albums it cannot see.", path=ui.tilde(session.lyrembed))
             if session.lyrembed else "")
     try:
         info = server.info()
     except lyrembed_server.ServerError as exc:
         ui.check("lyrembed", str(exc), False,
-                 "The lyrics step tries again; check lyrembed.server and lyrembed.server_key.\n" + here)
+                 tr("The lyrics step tries again; check lyrembed.server and lyrembed.server_key.") + "\n" + here)
         return
-    ui.check("lyrembed", f"on {server.address} ({info.get('version', '?')})", True,
-             "Lyrics after the move into the library, which it sees as "
-             f"{info['musicFolder']}.\n" + here)
+    ui.check("lyrembed", tr("on {server} ({version})", server=server.address, version=info.get("version", "?")), True,
+             tr("Lyrics after the move into the library, which it sees as {folder}.", folder=info["musicFolder"])
+             + "\n" + here)
 
 
 class Restart(Exception):
@@ -334,9 +338,10 @@ def offer_self_update(session: Session) -> None:
     check = session.update_check = session.update_check or UpdateCheck()
     if mode == "now":
         if not check.answered(UPDATE_TIMEOUT_S):
-            check.error = "GitHub didn't answer"
+            check.error = tr("GitHub didn't answer")
         if check.error is not None:
-            ui.check("cdport", f"{config.__version__}; could not look for a newer one: {check.error}", False)
+            ui.check("cdport", tr("{version}; could not look for a newer one: {reason}", version=config.__version__,
+                                     reason=check.error), False)
             return
         found = check.found
     else:
@@ -347,21 +352,22 @@ def offer_self_update(session: Session) -> None:
             # maintainer, 2026-11-08: nothing at all read as a check that
             # didn't run). It doesn't wait: a late answer comes at the end.
             if not answered:
-                ui.check("cdport", f"{config.__version__}; still asking GitHub for a newer one", None)
+                ui.check("cdport", tr("{version}; still asking GitHub for a newer one", version=config.__version__), None)
             elif check.error is not None:
-                ui.check("cdport", f"{config.__version__}; could not look for a newer one: {check.error}", False)
+                ui.check("cdport", tr("{version}; could not look for a newer one: {reason}", version=config.__version__,
+                                     reason=check.error), False)
             else:
-                ui.check("cdport", f"{config.__version__}, the newest version", True)
+                ui.check("cdport", tr("{version}, the newest version", version=config.__version__), True)
             return
     if found is None or not selfupdate.newer(found):
-        ui.check("cdport", f"{config.__version__}, the newest version", True)
+        ui.check("cdport", tr("{version}, the newest version", version=config.__version__), True)
         return
     session.update_offered = found
     how = selfupdate.how_installed(found)
-    ui.check("cdport", f"{found} is available (this is {config.__version__})", False,
-             f"What's new: {selfupdate.RELEASES}/tag/{found}")
+    ui.check("cdport", tr("{new} is available (this is {version})", new=found, version=config.__version__), False,
+             tr("What's new: {link}", link=f"{selfupdate.RELEASES}/tag/{found}"))
     if _update_now(found, how):
-        ui.success(f"cdport {found} is installed; starting it again.")
+        ui.success(tr("cdport {version} is installed; starting it again.", version=found))
         raise Restart([arg for arg in selfupdate.restart_argv() if arg != "--update"])
 
 
@@ -369,18 +375,18 @@ def _update_now(found: str, how: selfupdate.Install) -> bool:
     """Offer the update and run it, where it can run; True once installed.
     Otherwise says what to do instead."""
     if how.argv is None or not (ui.in_terminal() or ui.supports("self_update")):
-        ui.dim(f"{INDENT}To update: {how.command}")
+        ui.dim(INDENT + tr("To update: {command}", command=how.command))
         if how.argv is not None:
-            ui.dim(f"{INDENT}Run it in a terminal, then start cdport again.")
+            ui.dim(INDENT + tr("Run it in a terminal, then start cdport again."))
         return False
-    if not ui.confirm(f"Update cdport to {found} now?", default=True):
+    if not ui.confirm(tr("Update cdport to {version} now?", version=found), default=True):
         return False
     ui.tool_start("pipx", how.command)
     code = proc.run_shown(how.argv)
     ui.tool_end("pipx", code)
     if code != 0:
-        ui.error(f"The update did not work (exit code {code}); cdport stays at {config.__version__}. "
-                 f"To try again: {how.command}")
+        ui.error(tr("The update did not work (exit code {code}); cdport stays at {version}. To try again: {command}",
+                    code=code, version=config.__version__, command=how.command))
         return False
     return True
 
@@ -394,10 +400,10 @@ def late_self_update(session: Session) -> None:
         return
     if check.found and selfupdate.newer(check.found) and check.found != session.update_offered:
         ui.gap()
-        ui.info(f"cdport {check.found} is available (this is {config.__version__}). "
-                f"What's new: {selfupdate.RELEASES}/tag/{check.found}")
+        ui.info(tr("cdport {new} is available (this is {version}). What's new: {link}", new=check.found,
+                   version=config.__version__, link=f"{selfupdate.RELEASES}/tag/{check.found}"))
         if _update_now(check.found, selfupdate.how_installed(check.found)):
-            ui.success(f"cdport {check.found} is installed; the next start uses it.")
+            ui.success(tr("cdport {version} is installed; the next start uses it.", version=check.found))
 
 
 def offer_cyanrip_install(session: Session) -> None:
@@ -409,15 +415,15 @@ def offer_cyanrip_install(session: Session) -> None:
         ui.info(f"{INDENT}{route.description}")
         return
     if not session.options.install_cyanrip:
-        ui.dim(f"{INDENT}To install: {install.route_hint(route)}")
-        if route.kind == "download" or not ui.confirm("Install cyanrip now?", default=True):
+        ui.dim(INDENT + tr("To install: {command}", command=install.route_hint(route)))
+        if route.kind == "download" or not ui.confirm(tr("Install cyanrip now?"), default=True):
             return
     ui.gap()
     found = install.install_cyanrip(session.cfg, session.config_path)
     if found:
         session.cyanrip = found
     elif not session.cyanrip:
-        ui.warn("Continuing without cyanrip.")
+        ui.warn(tr("Continuing without cyanrip."))
 
 
 def offer_cyanrip_update(session: Session, installed: install.Installed) -> None:
@@ -426,7 +432,7 @@ def offer_cyanrip_update(session: Session, installed: install.Installed) -> None
     try:
         remote = install.remote_info()
     except install.UpdateCheckError as exc:
-        ui.dim(f"{INDENT}Update check skipped: {exc}")
+        ui.dim(INDENT + tr("Update check skipped: {reason}", reason=exc))
         return
     offer = install.update_offer(session.cfg["cyanrip"]["channel"], installed, remote,
                                  install.is_self_built(session.cyanrip))
@@ -434,9 +440,9 @@ def offer_cyanrip_update(session: Session, installed: install.Installed) -> None
         return
     ui.info(f"{INDENT}{ui.style(offer.message, 'yellow')}")
     if not offer.can_build:
-        ui.dim(f"{INDENT}Your package manager updates it once the distribution packages the new version.")
+        ui.dim(INDENT + tr("Your package manager updates it once the distribution packages the new version."))
         return
-    if not ui.confirm("Build the new cyanrip now?", default=True):
+    if not ui.confirm(tr("Build the new cyanrip now?"), default=True):
         return
     ui.gap()
     found = install.build_from_source(session.cfg, session.config_path, tools.read_os_release())
@@ -451,30 +457,38 @@ def offer_staging_cleanup(session: Session) -> None:
     for staging in state.leftover_staging(session.work_dir):
         busy = rip.in_use(staging)
         if busy:
-            ui.dim(f"A rip is running in another cdport ({staging.name}); leaving it alone.")
+            ui.dim(tr("A rip is running in another cdport ({folder}); leaving it alone.", folder=staging.name))
             continue
         if busy is None:  # pragma: no cover - Windows
-            ui.dim(f"Found {staging.name}; cannot tell whether a rip still uses it, so it stays.")
+            ui.dim(tr("Found {folder}; cannot tell whether a rip still uses it, so it stays.", folder=staging.name))
             continue
         files = [p for p in staging.rglob("*") if p.is_file()]
         if not files and rip.remove_empty_dirs(staging):
-            ui.dim(f"Removed the empty folder of an earlier rip: {staging.name}")
+            ui.dim(tr("Removed the empty folder of an earlier rip: {folder}", folder=staging.name))
             continue
-        ui.warn(f"\nAn interrupted rip left {len(files)} file(s) in {staging}")
+        ui.gap()
+        ui.warn(trn("An interrupted rip left {n} file in {folder}", "An interrupted rip left {n} files in {folder}",
+                    len(files), folder=staging))
         for f in files[:5]:
             ui.dim(f"  {f.relative_to(staging)}")
         if len(files) > 5:
-            ui.dim(f"  ... and {len(files) - 5} more")
-        if ui.confirm("Delete this folder?", default=False):
+            ui.dim("  " + tr("… and {count} more", count=len(files) - 5))
+        if ui.confirm(tr("Delete this folder?"), default=False):
             shutil.rmtree(staging)
             rip.lock_path(staging).unlink(missing_ok=True)
-            ui.success("Deleted.")
+            ui.success(tr("Deleted."))
 
 
 # Where the user may jump to (ui.Jump): back to the start from a disc, and
 # also to each of an album's steps while one is worked on.
 START = "start"
 ALBUM_TARGETS = (START, "cover", "tags", "lyrics", "finish")
+# The steps of an album (state.STEPS, and the cover) as people read them.
+STEP_NAMES = mark({"rip": "Rip", "cover": "Cover", "tags": "Tags", "lyrics": "Lyrics", "finish": "Finish"})
+
+
+def step_name(step: str | None) -> str:
+    return tr(STEP_NAMES[step]) if step in STEP_NAMES else str(step)
 
 
 def start(session: Session, returning: bool = False) -> AlbumState | None:
@@ -486,30 +500,31 @@ def start(session: Session, returning: bool = False) -> AlbumState | None:
     the first unfinished album; else, after an album, quitting.
     """
     while True:
-        ui.step(None, "Start")
+        ui.step(None, tr("Start"), key="start")
         ui.navigation()
         unfinished = state.unfinished_albums(session.work_dir) if session.work_dir else []
         drive = ready_drive(session) if session.cyanrip else None
         options = []
         if session.cyanrip:
-            options.append(("d", f"rip the disc in {drive.device}" if drive
-                            else "rip a disc (cdport waits for one)"))
+            options.append(("d", tr("rip the disc in {drive}", drive=drive.device) if drive
+                            else tr("rip a disc (cdport waits for one)")))
         else:
-            ui.dim("cyanrip is missing, so ripping is off; step 0 above says how to install it.")
+            ui.dim(tr("cyanrip is missing, so ripping is off; step 0 above says how to install it."))
         images = {}
         for i, album in enumerate(unfinished, 1):
-            options.append((str(i), f"continue {album.folder.name}\n      next: {album.next_step()}"))
+            options.append((str(i), tr("continue {album}", album=album.folder.name) + "\n      "
+                            + tr("next: {step}", step=step_name(album.next_step()))))
             images[str(i)] = {"album": str(album.folder)}
-        options += [("o", "open an album folder, to continue with its open steps"),
-                    ("t", "edit the tags of an album folder"),
-                    ("q", "quit")]
+        options += [("o", tr("open an album folder, to continue with its open steps")),
+                    ("t", tr("edit the tags of an album folder")),
+                    ("q", tr("quit"))]
         if drive:
             default = "d"
         elif returning:
             default = "q"
         else:
             default = "1" if unfinished else "d" if session.cyanrip else "o"
-        answer = ui.choose("What next", options, default=default, info={"images": images})
+        answer = ui.choose(tr("What next"), options, default=default, info={"images": images})
         if answer == "q":
             return None
         if answer.isdigit():
@@ -550,10 +565,10 @@ def open_folder(folder: Path, transient: bool = False) -> AlbumState | None:
     *transient*: only looked at (its tags edited), so no state file is written."""
     folder = expand(folder).resolve()
     if not folder.is_dir():
-        ui.error(f"Not a folder: {folder}")
+        ui.error(tr("Not a folder: {folder}", folder=folder))
         return None
     if not tags.audio_files(folder):
-        ui.error(f"No audio files in {folder}")
+        ui.error(tr("No audio files in {folder}", folder=folder))
         return None
     try:
         album = state.load(folder)
@@ -568,14 +583,14 @@ def open_folder(folder: Path, transient: bool = False) -> AlbumState | None:
 def ask_folder() -> Path | None:
     """An album folder (one with audio files) the user names; None to go back."""
     while True:
-        answer = ui.ask_path("Album folder (empty to go back)", folders=True)
+        answer = ui.ask_path(tr("Album folder (empty to go back)"), folders=True)
         if not answer:
             return None
         folder = expand(answer)
         if not folder.is_dir():
-            ui.error(f"Not a folder: {folder}")
+            ui.error(tr("Not a folder: {folder}", folder=folder))
         elif not tags.audio_files(folder):
-            ui.error(f"No audio files in {folder}")
+            ui.error(tr("No audio files in {folder}", folder=folder))
         else:
             return folder.resolve()
 
@@ -595,16 +610,16 @@ def edit_tags_only(session: Session, folder: Path, back: bool = False) -> AlbumS
         except ui.Jump as jump:
             if jump.target != "cover":
                 raise
-            ui.step(None, "Cover")
+            ui.step(None, tr("Cover"), key="cover")
             offer_cover(album.folder)
 
 
 # --- 1. Disc -----------------------------------------------------------------
 def disc_and_rip(session: Session) -> AlbumState | None:
     """Find a disc and rip it; None: back to the start."""
-    ui.step(1, "Disc")
+    ui.step(1, tr("Disc"))
     if not session.cyanrip:
-        ui.warn("cyanrip is missing, so only an album ripped earlier can be continued.")
+        ui.warn(tr("cyanrip is missing, so only an album ripped earlier can be continued."))
         return None
     ask_rip_folder(session)  # before the start is a jump target: a folder question offers none
     ui.navigation(targets=(START,))
@@ -634,10 +649,11 @@ def find_disc(session: Session) -> str | None:
         drives = disc.find_drives()
         wanted = _wanted_device(session)
         if drives is None:
-            ui.info("Disc detection is not available on this platform yet.")
-            answer = ui.choose("What now", [("r", "rip from " + (wanted or "the default drive")),
-                                            ("b", "back to the start (an album ripped earlier)"),
-                                            ("q", "quit")], default="r")
+            ui.info(tr("Disc detection is not available on this platform yet."))
+            answer = ui.choose(tr("What now"), [("r", tr("rip from {drive}", drive=wanted) if wanted
+                                                  else tr("rip from the default drive")),
+                                                ("b", tr("back to the start (an album ripped earlier)")),
+                                                ("q", tr("quit"))], default="r")
             if answer == "r":
                 return wanted
         else:
@@ -645,7 +661,7 @@ def find_disc(session: Session) -> str | None:
                 drives = [d for d in drives if d.device == wanted]
             taken = {d.device: why for d in drives if (why := disc.busy(d.device))}
             for why in taken.values():
-                ui.warn(f"{why}; leaving it alone.")
+                ui.warn(tr("{reason}; leaving it alone.", reason=why))
             drives = [d for d in drives if d.device not in taken]
             audio = [d for d in drives if d.has_audio]
             if len(audio) == 1:
@@ -653,16 +669,17 @@ def find_disc(session: Session) -> str | None:
                 return audio[0].device
             if len(audio) > 1:
                 options = [(str(i), d.describe()) for i, d in enumerate(audio, 1)]
-                return audio[int(ui.choose("Drive", options, default="1")) - 1].device
+                return audio[int(ui.choose(tr("Drive"), options, default="1")) - 1].device
             if not drives and not taken:
-                ui.warn(f"Drive {wanted} not found." if wanted else "No optical drive found.")
+                ui.warn(tr("Drive {drive} not found.", drive=wanted) if wanted else tr("No optical drive found."))
             for d in drives:
                 ui.info(d.describe())
-            answer = ui.choose("No free drive with an audio CD" if taken else "No audio CD", [("c", "check again"),
-                                               ("w", "wait for a disc or a free drive"
-                                                     + (" (Ctrl+C to stop waiting)" if ui.in_terminal() else "")),
-                                               ("b", "back to the start (an album ripped earlier)"),
-                                               ("q", "quit")], default="c")
+            answer = ui.choose(tr("No free drive with an audio CD") if taken else tr("No audio CD"), [
+                ("c", tr("check again")),
+                ("w", tr("wait for a disc or a free drive (Ctrl+C to stop waiting)") if ui.in_terminal()
+                 else tr("wait for a disc or a free drive")),
+                ("b", tr("back to the start (an album ripped earlier)")),
+                ("q", tr("quit"))], default="c")
             if answer == "w":
                 device = wait_for_disc(wanted)
                 if device is not None:
@@ -676,7 +693,7 @@ def find_disc(session: Session) -> str | None:
 
 
 def wait_for_disc(wanted: str) -> str | None:
-    ui.dim("Waiting for an audio CD ...")
+    ui.dim(tr("Waiting for an audio CD ..."))
     try:
         while True:
             drives = disc.find_drives() or []
@@ -694,13 +711,13 @@ def wait_for_disc(wanted: str) -> str | None:
 # --- 2. Rip ------------------------------------------------------------------
 def describe_rip_settings(cfg: dict[str, Any], mode: str) -> str:
     opts = cfg["cyanrip"]
-    parts = [MODE_LABELS[mode],
-             "deemphasis " + ("on (changes the audio of preemphasised discs)" if opts["deemphasis"]
-                              else "off (bit-exact)"),
-             "ReplayGain tags " + ("on" if opts["replaygain"] else "off"),
-             "eject " + ("on" if opts["eject"] else "off")]
+    parts = [tr(MODE_LABELS[mode]),
+             tr("deemphasis on (changes the audio of preemphasised discs)") if opts["deemphasis"]
+             else tr("deemphasis off (bit-exact)"),
+             tr("ReplayGain tags on") if opts["replaygain"] else tr("ReplayGain tags off"),
+             tr("eject on") if opts["eject"] else tr("eject off")]
     if opts["offset"] is not None:
-        parts.append(f"offset {opts['offset']}")
+        parts.append(tr("offset {offset}", offset=opts["offset"]))
     return ", ".join(parts)
 
 
@@ -726,7 +743,7 @@ def preview_and_rip(session: Session, device: str) -> AlbumState | None:
     while True:
         if shown is None or refresh:  # the first time, and after another release or tags
             refresh = False
-            ui.tool_start("cyanrip", "disc info and MusicBrainz match")
+            ui.tool_start("cyanrip", tr("disc info and MusicBrainz match"))
             shown = rip.preview(session.cyanrip, session.cfg, device=device, release=release,
                                 no_musicbrainz=no_mb, tags=typed)
             ui.tool_end("cyanrip", shown.code)
@@ -736,44 +753,45 @@ def preview_and_rip(session: Session, device: str) -> AlbumState | None:
             elif not (release or no_mb or typed) and (shown.code == 0 or shown.releases):
                 # A plain lookup found the disc: it was added to MusicBrainz meanwhile.
                 if submission_url:
-                    ui.success("MusicBrainz knows this disc now.")
+                    ui.success(tr("MusicBrainz knows this disc now."))
                 submission_url = ""
         if shown.needs_tags:
-            ui.warn("MusicBrainz does not know this disc, and cyanrip does not rip it without tags.")
+            ui.warn(tr("MusicBrainz does not know this disc, and cyanrip does not rip it without tags."))
         elif shown.releases:
-            ui.warn("Several MusicBrainz releases have this disc; pick one to see its tags.")
+            ui.warn(tr("Several MusicBrainz releases have this disc; pick one to see its tags."))
         elif shown.code != 0:
-            ui.warn(f"cyanrip -I exited with code {shown.code}:{rip.explain(shown.tail) or ' see above.'}")
+            ui.warn(tr("cyanrip -I exited with code {code}:", code=shown.code)
+                    + (rip.explain(shown.tail) or " " + tr("see above.")))
         if submission_url and not no_mb:
             explain_submission(submission_url)
-        ui.dim(f"Rip settings: {describe_rip_settings(session.cfg, mode)}")
+        ui.dim(tr("Rip settings: {settings}", settings=describe_rip_settings(session.cfg, mode)))
         options = [(str(i), f"{label}\n      {musicbrainz.release_page(mbid)}")
                    for i, (mbid, label) in enumerate(shown.releases, 1)]
         covers = {str(i): {"url": cover.release_thumbnail(mbid)} for i, (mbid, _) in enumerate(shown.releases, 1)}
         if not (shown.needs_tags or shown.releases):
-            options.append(("r", "rip"))
+            options.append(("r", tr("rip")))
         by_release = not shown.disc_unknown or install.takes_release_for_unknown_disc(session.cyanrip_version)
         if by_release:
             options += [
-                ("s", "search MusicBrainz for the release (album and artist)"),
-                ("m", "pick a MusicBrainz release (list number, release ID or link)"),
+                ("s", tr("search MusicBrainz for the release (album and artist)")),
+                ("m", tr("pick a MusicBrainz release (list number, release ID or link)")),
             ]
         else:
-            ui.dim(f"cyanrip {session.cyanrip_version} takes a MusicBrainz release only for discs "
-                   f"MusicBrainz knows ({install.RELEASE_FOR_UNKNOWN_DISC} or newer: for any disc); "
-                   "type the tags in instead.")
+            ui.dim(tr("cyanrip {version} takes a MusicBrainz release only for discs MusicBrainz knows "
+                      "({newer} or newer: for any disc); type the tags in instead.",
+                      version=session.cyanrip_version, newer=install.RELEASE_FOR_UNKNOWN_DISC))
         if submission_url:
-            options.append(("l", "look the disc up on MusicBrainz again (after adding it there)"))
+            options.append(("l", tr("look the disc up on MusicBrainz again (after adding it there)")))
         options += [
-            ("t", "type in the tags (album, artist, year, track titles)"),
-            ("n", "rip without MusicBrainz metadata"),
-            ("p", "rip securely with paranoia instead (about twice as slow)" if mode == "fast"
-             else "rip fast instead (checked with AccurateRip)"),
-            ("b", "back to disc detection"),
-            ("q", "quit"),
+            ("t", tr("type in the tags (album, artist, year, track titles)")),
+            ("n", tr("rip without MusicBrainz metadata")),
+            ("p", tr("rip securely with paranoia instead (about twice as slow)") if mode == "fast"
+             else tr("rip fast instead (checked with AccurateRip)")),
+            ("b", tr("back to disc detection")),
+            ("q", tr("quit")),
         ]
         default = "1" if shown.releases else ("s" if by_release else "t") if shown.needs_tags else "r"
-        answer = ui.choose("Rip this disc", options, default=default, info={"images": covers})
+        answer = ui.choose(tr("Rip this disc"), options, default=default, info={"images": covers})
         if answer == "p":
             mode = "secure" if mode == "fast" else "fast"
             continue
@@ -788,13 +806,13 @@ def preview_and_rip(session: Session, device: str) -> AlbumState | None:
                 release, no_mb = found, False
             continue
         if answer == "m":
-            text = ui.ask("Release number, ID or link (empty to go back)")
+            text = ui.ask(tr("Release number, ID or link (empty to go back)"))
             if text:
                 found = musicbrainz.parse_release(text)
                 if found:
                     release, no_mb = found, False
                 else:
-                    ui.warn("That is neither a list number nor a MusicBrainz release ID or link.")
+                    ui.warn(tr("That is neither a list number nor a MusicBrainz release ID or link."))
             continue
         if answer == "l":
             # As a new disc detection would: by the disc ID alone.
@@ -813,13 +831,13 @@ def preview_and_rip(session: Session, device: str) -> AlbumState | None:
         if not ensure_offset(session, device):
             continue
 
-        ui.step(2, "Rip")
+        ui.step(2, tr("Rip"))
         fast = mode == "fast" and shown.accuraterip == "found"
         if mode == "fast" and not fast:
-            ui.info("This disc is not in the AccurateRip database, so a fast rip could not be "
-                    "checked: ripping securely with paranoia.")
+            ui.info(tr("This disc is not in the AccurateRip database, so a fast rip could not be "
+                       "checked: ripping securely with paranoia."))
         session.work_dir.mkdir(parents=True, exist_ok=True)
-        ui.tool_start("cyanrip", "ripping fast (no paranoia)" if fast else "ripping securely (paranoia)")
+        ui.tool_start("cyanrip", tr("ripping fast (no paranoia)") if fast else tr("ripping securely (paranoia)"))
         try:
             # A fast rip keeps the disc in: tracks that fail the check are read again.
             folder, leftover = rip.rip(session.cyanrip, session.cfg, session.work_dir,
@@ -829,9 +847,9 @@ def preview_and_rip(session: Session, device: str) -> AlbumState | None:
         except rip.RipError as exc:
             ui.tool_end("cyanrip", None)
             ui.error(str(exc))
-            answer = ui.choose("Then", [("r", "back to the disc preview, to try again"),
-                                        ("b", "back to disc detection"),
-                                        ("q", "quit")], default="r")
+            answer = ui.choose(tr("Then"), [("r", tr("back to the disc preview, to try again")),
+                                            ("b", tr("back to disc detection")),
+                                            ("q", tr("quit"))], default="r")
             if answer == "b":
                 return None
             if answer == "q":
@@ -840,15 +858,15 @@ def preview_and_rip(session: Session, device: str) -> AlbumState | None:
         ui.tool_end("cyanrip", 0)
         album = AlbumState(folder)
         album.mark("rip")
-        ui.success(f"Ripped to {ui.tilde(folder)}")
+        ui.success(tr("Ripped to {folder}", folder=ui.tilde(folder)))
         if leftover:
-            ui.warn(f"cyanrip also left files in {leftover}; check them.")
+            ui.warn(tr("cyanrip also left files in {folder}; check them.", folder=leftover))
         if fast:
             check_fast_rip(session, folder, device, release=release, no_mb=no_mb, typed=typed)
         add_isrcs(folder)
         session.forget_one_time_offset()
         if submission_url:
-            ui.info(f"To add this disc to MusicBrainz later: {submission_url}")
+            ui.info(tr("To add this disc to MusicBrainz later: {link}", link=submission_url))
         return album
 
 
@@ -863,17 +881,20 @@ def check_fast_rip(session: Session, folder: Path, device: str, *, release: str,
         results = rip.accuraterip_results(log.read_text(encoding="utf-8", errors="replace")) if log else {}
     except OSError as exc:
         results = {}
-        ui.warn(f"Cannot read the rip log: {exc}")
+        ui.warn(tr("Cannot read the rip log: {reason}", reason=exc))
     unconfirmed = sorted(n for n, ok in results.items() if not ok)
     if not results:
-        ui.warn("The rip log says nothing about AccurateRip, so the fast rip is unchecked. "
-                "Rip the disc again with p (secure) if in doubt.")
+        ui.warn(tr("The rip log says nothing about AccurateRip, so the fast rip is unchecked. "
+                   "Rip the disc again with p (secure) if in doubt."))
     elif not unconfirmed:
-        ui.success(f"AccurateRip confirms all {len(results)} tracks.")
+        ui.success(trn("AccurateRip confirms the {n} track.", "AccurateRip confirms all {n} tracks.", len(results)))
     else:
         listed = ", ".join(str(n) for n in unconfirmed)
-        ui.warn(f"AccurateRip does not confirm track(s) {listed}; ripping them again securely.")
-        ui.tool_start("cyanrip", f"secure re-rip of track(s) {listed}")
+        ui.warn(trn("AccurateRip does not confirm track {tracks}; ripping it again securely.",
+                    "AccurateRip does not confirm tracks {tracks}; ripping them again securely.",
+                    len(unconfirmed), tracks=listed))
+        ui.tool_start("cyanrip", trn("secure re-rip of track {tracks}", "secure re-rip of tracks {tracks}",
+                                     len(unconfirmed), tracks=listed))
         try:
             replaced, relog, leftover = rip.rerip(session.cyanrip, session.cfg, folder, session.work_dir,
                                                   unconfirmed, device=device, release=release,
@@ -881,7 +902,9 @@ def check_fast_rip(session: Session, folder: Path, device: str, *, release: str,
         except rip.RipError as exc:
             # cyanrip failed, so nothing was replaced, and its -Q did not eject.
             ui.tool_end("cyanrip", None)
-            ui.error(f"{exc}\nThe fast-ripped track(s) {listed} stay, unconfirmed.")
+            ui.error(f"{exc}\n" + trn("The fast-ripped track {tracks} stays, unconfirmed.",
+                                       "The fast-ripped tracks {tracks} stay, unconfirmed.",
+                                       len(unconfirmed), tracks=listed))
             eject_disc(device, eject)
             return
         ui.tool_end("cyanrip", 0)
@@ -889,16 +912,19 @@ def check_fast_rip(session: Session, folder: Path, device: str, *, release: str,
         if relog:
             again = rip.accuraterip_results(relog.read_text(encoding="utf-8", errors="replace"))
         still = [n for n in unconfirmed if not again.get(n)]
-        ui.success(f"Replaced {len(replaced)} track(s) with the secure rip.")
+        ui.success(trn("Replaced {n} track with the secure rip.", "Replaced {n} tracks with the secure rip.",
+                       len(replaced)))
         if leftover:
-            ui.warn(f"The secure re-rip also left files that do not belong to the album in {leftover}; "
-                    "check them.")
+            ui.warn(tr("The secure re-rip also left files that do not belong to the album in {folder}; "
+                       "check them.", folder=leftover))
         if still:
-            ui.warn(f"AccurateRip does not confirm track(s) {', '.join(map(str, still))} after the secure "
-                    "rip either: a pressing AccurateRip does not know, or a damaged disc. The secure "
-                    "rip is kept; its log says more.")
+            ui.warn(trn("AccurateRip does not confirm track {tracks} after the secure rip either: a pressing "
+                        "AccurateRip does not know, or a damaged disc. The secure rip is kept; its log says more.",
+                        "AccurateRip does not confirm tracks {tracks} after the secure rip either: a pressing "
+                        "AccurateRip does not know, or a damaged disc. The secure rip is kept; its log says more.",
+                        len(still), tracks=", ".join(map(str, still))))
         else:
-            ui.success("AccurateRip now confirms every track.")
+            ui.success(tr("AccurateRip now confirms every track."))
         return  # the re-rip ejected the disc (-Q) if configured
     eject_disc(device, eject)
 
@@ -908,73 +934,75 @@ def add_isrcs(folder: Path) -> None:
     tracks cyanrip left without one. A failed lookup costs only the ISRCs."""
     tracks, problems = isrc.read(sorted(folder.iterdir()))
     for problem in problems:
-        ui.warn(f"No ISRC for this file: {problem}")
+        ui.warn(tr("No ISRC for this file: {reason}", reason=problem))
     for release in isrc.releases_to_look_up(tracks):
-        ui.dim("Looking up the tracks' ISRCs on MusicBrainz…")
+        ui.dim(tr("Looking up the tracks' ISRCs on MusicBrainz…"))
         try:
-            found = isrc.fetch(release, on_busy=lambda seconds: ui.dim(
-                f"MusicBrainz is limiting requests (MusicBrainz Picard working at the same time counts too); "
-                f"asking again in {seconds:g} s…"))
+            found = isrc.fetch(release, on_busy=lambda seconds: ui.dim(tr(
+                "MusicBrainz is limiting requests (MusicBrainz Picard working at the same time counts too); "
+                "asking again in {seconds} s…", seconds=f"{seconds:g}")))
         except cover.NotFound:
-            ui.warn(f"MusicBrainz does not have the release {release} (any more), so the tracks get no ISRCs.")
+            ui.warn(tr("MusicBrainz does not have the release {release} (any more), so the tracks get no ISRCs.",
+                       release=release))
             continue
         except cover.CoverError as exc:
-            ui.warn(f"Cannot look up ISRCs on MusicBrainz, so the tracks get none: {exc}")
+            ui.warn(tr("Cannot look up ISRCs on MusicBrainz, so the tracks get none: {reason}", reason=exc))
             continue
         plan = isrc.match(tracks, release, found)
         written, problems = isrc.write(plan)
         for problem in problems:
-            ui.warn(f"No ISRC written: {problem}")
+            ui.warn(tr("No ISRC written: {reason}", reason=problem))
         if written:
-            ui.success(f"Added ISRCs from MusicBrainz to {len(written)} track(s).")
+            ui.success(trn("Added ISRCs from MusicBrainz to {n} track.", "Added ISRCs from MusicBrainz to {n} tracks.",
+                           len(written)))
         if plan.without:
-            ui.dim(f"MusicBrainz has no ISRC for {len(plan.without)} track(s).")
+            ui.dim(trn("MusicBrainz has no ISRC for {n} track.", "MusicBrainz has no ISRC for {n} tracks.",
+                       len(plan.without)))
         if plan.unmatched:
-            ui.warn(f"No ISRC for {', '.join(p.name for p in plan.unmatched)}: no track of the "
-                    "MusicBrainz release has that recording, or disc, number and title.")
+            ui.warn(tr("No ISRC for {files}: no track of the MusicBrainz release has that recording, or disc, "
+                       "number and title.", files=", ".join(p.name for p in plan.unmatched)))
 
 
 def eject_disc(device: str, eject: bool) -> None:
     if eject and (problem := disc.eject(device)):
-        ui.warn(f"Cannot eject the disc ({problem}); take it out with the drive's button.")
+        ui.warn(tr("Cannot eject the disc ({reason}); take it out with the drive's button.", reason=problem))
 
 
 def explain_submission(url: str) -> None:
     """How to tell MusicBrainz about the disc, so the next lookup finds it."""
     ui.gap()
-    ui.info("MusicBrainz has no release with this disc's ID. To add it (needs a MusicBrainz account):")
-    ui.info(f"  1. Open this link while logged in:\n     {url}")
-    ui.info("  2. Search for the release by artist or title. If it is listed, select it\n"
-            "     (the edition with the same number of tracks) and attach the disc ID.\n"
-            "     If it is not, add the release there.")
-    ui.info("  3. Enter an edit note (e.g. barcode or catalog number) and submit.")
-    ui.dim("Once MusicBrainz has the disc ID, l below looks the disc up again. An edit that\n"
-           "attaches it to an existing release may need up to 7 days of voting; until then,\n"
-           "s or m below rips with the release's tags all the same.")
+    ui.info(tr("MusicBrainz has no release with this disc's ID. To add it (needs a MusicBrainz account):"))
+    ui.info("  " + tr("1. Open this link while logged in:") + f"\n     {url}")
+    ui.info("  " + tr("2. Search for the release by artist or title. If it is listed, select it (the edition "
+                      "with the same number of tracks) and attach the disc ID. If it is not, add the release there."))
+    ui.info("  " + tr("3. Enter an edit note (e.g. barcode or catalog number) and submit."))
+    ui.dim(tr("Once MusicBrainz has the disc ID, l below looks the disc up again. An edit that attaches it to "
+              "an existing release may need up to 7 days of voting; until then, s or m below rips with the "
+              "release's tags all the same."))
 
 
 def search_release(typed: rip.ManualTags | None, tracks: tuple[int, int] | None) -> str:
     """A release ID from a MusicBrainz search, or "" when none was picked."""
-    album = ui.ask_edit("Album title (empty to go back)", typed.album if typed else "")
+    album = ui.ask_edit(tr("Album title (empty to go back)"), typed.album if typed else "")
     if not album:
         return ""
-    artist = ui.ask("Artist (optional)", typed.artist if typed else "")
+    artist = ui.ask(tr("Artist (optional)"), typed.artist if typed else "")
     try:
         found = musicbrainz.search_releases(album, artist)
     except cover.CoverError as exc:
-        ui.warn(f"Cannot search MusicBrainz: {exc}")
+        ui.warn(tr("Cannot search MusicBrainz: {reason}", reason=exc))
         return ""
     if not found:
-        ui.warn("MusicBrainz found no such release.")
+        ui.warn(tr("MusicBrainz found no such release."))
         return ""
     count = tracks[1] - tracks[0] + 1 if tracks else None
     options = []
     for i, r in enumerate(found, 1):
-        same = "  ← same track count as the disc" if count in r.track_counts else ""
+        same = "  ← " + tr("same track count as the disc") if count in r.track_counts else ""
         options.append((str(i), f"{r.label}{same}\n      {r.page}"))
-    options.append(("n", "none of these"))
+    options.append(("n", tr("none of these")))
     covers = {str(i): {"url": cover.release_thumbnail(r.id)} for i, r in enumerate(found, 1)}
-    answer = ui.choose("Which release is it", options, default="1", info={"images": covers})
+    answer = ui.choose(tr("Which release is it"), options, default="1", info={"images": covers})
     return "" if answer == "n" else found[int(answer) - 1].id
 
 
@@ -985,30 +1013,31 @@ def ask_tags(previous: rip.ManualTags | None, tracks: tuple[int, int] | None) ->
     add the rest (per-track artists, genre) afterwards.
     """
     prev = previous or rip.ManualTags()
-    album = ui.ask_edit("Album (empty: no tags of your own)", prev.album)
+    album = ui.ask_edit(tr("Album (empty: no tags of your own)"), prev.album)
     if not album:
         return None
-    artist = ui.ask("Album artist", prev.artist)
-    date = ui.ask("Year or date (optional)", prev.date)
+    artist = ui.ask(tr("Album artist"), prev.artist)
+    date = ui.ask(tr("Year or date (optional)"), prev.date)
     if tracks:
         numbers = range(tracks[0], tracks[1] + 1)
     else:
-        count = ui.ask("Number of tracks (empty: no track titles)")
+        count = ui.ask(tr("Number of tracks (empty: no track titles)"))
         numbers = range(1, int(count) + 1) if count.isdigit() else range(0)
     titles = {}
     if numbers:
-        ui.dim('A track without a title is called "Unknown track".')
+        # cyanrip's name for such a track, not cdport's: it stays English.
+        ui.dim(tr("A track without a title is called “{name}”.", name="Unknown track"))
     for n in numbers:
-        title = ui.ask(f"Track {n} title", prev.titles.get(n, ""))
+        title = ui.ask(tr("Track {n} title", n=n), prev.titles.get(n, ""))
         if title:
             titles[n] = title
     return rip.ManualTags(album, artist, date, titles)
 
 
-MODE_LABELS = {
+MODE_LABELS = mark({
     "fast": "fast (no paranoia, checked with AccurateRip, mismatches ripped again securely)",
     "secure": "secure (paranoia)",
-}
+})
 
 
 # cyanrip's confidence is the number of tracks that confirmed the offset.
@@ -1037,16 +1066,16 @@ def ensure_offset(session: Session, device: str) -> bool:
         return True
     assert session.cyanrip
     ui.gap()
-    ui.warn("cyanrip needs the drive's read offset before it rips. Once set, it is saved in the config.")
-    ui.dim("Drives are listed at https://www.accuraterip.com/driveoffsets.htm; one marked [Purged] "
-           "has no fixed offset and must be measured.")
+    ui.warn(tr("cyanrip needs the drive's read offset before it rips. Once set, it is saved in the config."))
+    ui.dim(tr("Drives are listed at {link}; one marked [Purged] has no fixed offset and must be measured.",
+              link="https://www.accuraterip.com/driveoffsets.htm"))
     while True:
-        answer = ui.choose("Offset", [
-            ("f", "measure it with cyanrip -f (needs a disc that is in the AccurateRip database)"),
-            ("e", "enter it"),
-            ("0", "use 0 for this rip only (shifted by a few samples, inaudible, "
-                  "but AccurateRip cannot verify the rip)"),
-            ("b", "back"),
+        answer = ui.choose(tr("Offset"), [
+            ("f", tr("measure it with cyanrip -f (needs a disc that is in the AccurateRip database)")),
+            ("e", tr("enter it")),
+            ("0", tr("use 0 for this rip only (shifted by a few samples, inaudible, "
+                     "but AccurateRip cannot verify the rip)")),
+            ("b", tr("back")),
         ], default="f")
         if answer == "b":
             return False
@@ -1057,7 +1086,7 @@ def ensure_offset(session: Session, device: str) -> bool:
         if answer == "f":
             offset = measure_offset(session, device)
         else:
-            offset = ask_offset("Offset in samples, e.g. +6")
+            offset = ask_offset(tr("Offset in samples, e.g. +6 (empty to go back)"))
         if offset is None:
             continue
         save_offset(session, offset)
@@ -1077,20 +1106,22 @@ def measure_offset(session: Session, device: str) -> int | None:
     found = parse_offset(tail)
     if found is None:
         if code != 0:
-            ui.warn(f"cyanrip could not measure the offset:{rip.explain(tail[-3:]) or ' see above.'}\n"
-                    "A widely sold CD is most likely to be in the AccurateRip database.")
+            ui.warn(tr("cyanrip could not measure the offset:") + (rip.explain(tail[-3:]) or " " + tr("see above."))
+                    + "\n" + tr("A widely sold CD is most likely to be in the AccurateRip database."))
             return None
         # Output not captured (no terminal) or worded differently.
-        return ask_offset("Offset cyanrip reported")
+        return ask_offset(tr("Offset cyanrip reported (empty to go back)"))
     offset, confidence = found
     if confidence >= MIN_OFFSET_CONFIDENCE:
-        ui.success(f"Drive offset {offset:+d} confirmed by {confidence} tracks.")
+        ui.success(tr("Drive offset {offset} confirmed by {count} tracks.", offset=f"{offset:+d}", count=confidence))
         return offset
-    ui.warn(f"cyanrip found {offset:+d}, but only {confidence} track(s) confirm it; cdport saves "
-            f"an offset on its own from {MIN_OFFSET_CONFIDENCE} on. Another disc with more tracks in "
-            "the AccurateRip database gives more certainty.")
-    answer = ui.choose("Then", [("u", f"use {offset:+d} and save it"),
-                                ("b", "back to the offset choices")], default="b")
+    ui.warn(trn("cyanrip found {offset}, but only {n} track confirms it; cdport saves an offset on its own "
+                "from {minimum} on. Another disc with more tracks in the AccurateRip database gives more certainty.",
+                "cyanrip found {offset}, but only {n} tracks confirm it; cdport saves an offset on its own "
+                "from {minimum} on. Another disc with more tracks in the AccurateRip database gives more certainty.",
+                confidence, offset=f"{offset:+d}", minimum=MIN_OFFSET_CONFIDENCE))
+    answer = ui.choose(tr("Then"), [("u", f"use {offset:+d} and save it"),
+                                ("b", tr("back to the offset choices"))], default="b")
     return offset if answer == "u" else None
 
 
@@ -1098,20 +1129,21 @@ def save_offset(session: Session, offset: int) -> None:
     session.cfg["cyanrip"]["offset"] = offset
     try:
         config.remember(session.config_path, {"cyanrip": {"offset": offset}})
-        ui.success(f"Offset {offset:+d} saved in {session.config_path}")
+        ui.success(tr("Offset {offset} saved in {file}", offset=f"{offset:+d}", file=session.config_path))
     except (OSError, ValueError) as exc:
-        ui.warn(f"Offset {offset:+d} is used for this rip, but saving it failed: {exc}")
+        ui.warn(tr("Offset {offset} is used for this rip, but saving it failed: {reason}", offset=f"{offset:+d}",
+                   reason=exc))
 
 
 def ask_offset(prompt: str) -> int | None:
     """An offset in samples; None when the answer is empty or not a number."""
-    answer = ui.ask(f"{prompt} (empty to go back)")
+    answer = ui.ask(prompt)
     if not answer:
         return None
     try:
         return int(answer)
     except ValueError:
-        ui.warn(f"'{answer}' is not a whole number of samples.")
+        ui.warn(tr("“{answer}” is not a whole number of samples.", answer=answer))
         return None
 
 
@@ -1139,7 +1171,7 @@ def continue_album(session: Session, album: AlbumState, first: str | None = None
         show_album(album, step)
         try:
             if step == "cover":
-                ui.step(None, "Cover")
+                ui.step(None, tr("Cover"), key="cover")
                 offer_cover(album.folder)
                 step = resume
                 continue
@@ -1165,7 +1197,7 @@ def continue_album(session: Session, album: AlbumState, first: str | None = None
 def tags_step(session: Session, album: AlbumState, direct: bool = False) -> bool:
     """*direct*: the user asked for the tags (a jump, or only the tags): a
     front end's own editor opens without the menu first."""
-    ui.step(3, "Tags")
+    ui.step(3, tr("Tags"))
     cfg = session.cfg
     key = session.options.editor or cfg["editor"]
     editor = tools.editor_or_fallback(cfg, key) if key != "skip" else None
@@ -1175,22 +1207,22 @@ def tags_step(session: Session, album: AlbumState, direct: bool = False) -> bool
     while True:
         options = []
         if builtin:
-            options.append(("w", "edit the tags here"))
+            options.append(("w", tr("edit the tags here")))
         if editor:
-            options.append(("o", f"open {editor.name}"))
+            options.append(("o", tr("open {editor}", editor=editor.name)))
         others = [e for e in tools.available_editors(cfg) if not editor or e.key != editor.key]
         if others:
-            options.append(("e", "use another editor"))
+            options.append(("e", tr("use another editor")))
         if only:
-            options += [("c", "done")]
+            options += [("c", tr("done"))]
         else:
-            options += [("c", "continue without editing" if not edited else "continue"),
-                        ("q", "stop here (continue later)")]
+            options += [("c", tr("continue without editing") if not edited else tr("continue")),
+                        ("q", tr("stop here (continue later)"))]
         first_choice = "w" if builtin else "o" if editor else "c"
         if direct and builtin and not edited:
             answer = "w"
         else:
-            answer = ui.choose("Tags", options, default=first_choice if not edited else "c")
+            answer = ui.choose(tr("Tags"), options, default=first_choice if not edited else "c")
         if answer == "q":
             raise Quit(0)
         if answer == "w":
@@ -1210,7 +1242,7 @@ def tags_step(session: Session, album: AlbumState, direct: bool = False) -> bool
             # unlike an outside editor, after which the user comes back here.
             answer = "c"
         if answer == "e":
-            picked = ui.choose("Editor", [(str(i), e.name) for i, e in enumerate(others, 1)], default="1")
+            picked = ui.choose(tr("Editor"), [(str(i), e.name) for i, e in enumerate(others, 1)], default="1")
             editor = others[int(picked) - 1]
             answer = "o"
         if answer == "o" and editor:
@@ -1218,7 +1250,7 @@ def tags_step(session: Session, album: AlbumState, direct: bool = False) -> bool
                 edited = True
             continue
         # "c": check before lyrembed needs the tags.
-        if check_tags(album.folder) or only or ui.confirm("Continue anyway?", default=False):
+        if check_tags(album.folder) or only or ui.confirm(tr("Continue anyway?"), default=False):
             album.mark("tags", skipped=not edited)
             return True
 
@@ -1233,19 +1265,19 @@ def run_editor(editor: tools.Editor, folder: Path) -> bool:
     try:
         launched = tags.open_editor(editor, folder)
     except OSError as exc:
-        ui.error(f"Cannot start {editor.name}: {exc}")
+        ui.error(tr("Cannot start {editor}: {reason}", editor=editor.name, reason=exc))
         return False
     try:
         problem = launched.failure()
         if problem:
-            ui.error(f"{editor.name} failed to start:\n{problem}")
+            ui.error(tr("{editor} failed to start:", editor=editor.name) + f"\n{problem}")
             return False
         # Single-instance apps return at once, so the process says nothing about
         # when editing is done; only the user knows.
-        ui.wait_for_enter(f"Edit and save in {editor.name}, then press Enter here")
+        ui.wait_for_enter(tr("Edit and save in {editor}, then press Enter here", editor=editor.name))
         problem = launched.failure()
         if problem:
-            ui.warn(f"{editor.name} reported an error:\n{problem}")
+            ui.warn(tr("{editor} reported an error:", editor=editor.name) + f"\n{problem}")
         return True
     finally:
         launched.close()
@@ -1256,17 +1288,21 @@ def check_tags(folder: Path) -> bool:
     try:
         problems = tags.missing_tags(tags.audio_files(folder))
     except tags.TagReadError as exc:
-        ui.warn(f"Tag check skipped: {exc}")
+        ui.warn(tr("Tag check skipped: {reason}", reason=exc))
         return True
     if not problems:
-        ui.success("Every track has an artist and a title.")
+        ui.success(tr("Every track has an artist and a title."))
         return True
-    ui.warn("Tracks missing tags that the lyrics search needs:")
+    ui.warn(tr("Tracks missing tags that the lyrics search needs:"))
     for path, missing in problems:
-        ui.warn(f"  {path.name}: no {' or '.join(missing)}")
+        if len(missing) > 1:
+            ui.warn("  " + tr("{file}: no artist or title", file=path.name))
+        else:
+            ui.warn("  " + (tr("{file}: no artist", file=path.name) if "artist" in missing
+                            else tr("{file}: no title", file=path.name)))
     if any("artist" in missing and tags.album_artist([path]) for path, missing in problems):
-        ui.dim("A track with an album artist but no artist is found when lyrembed's "
-               "settings.prefer_album_artist is true.")
+        ui.dim(tr("A track with an album artist but no artist is found when lyrembed's "
+                  "settings.prefer_album_artist is true."))
     return False
 
 
@@ -1304,48 +1340,49 @@ def lyrics_step(session: Session, album: AlbumState, local: bool = False) -> boo
 
 
 def _lyrics_step(session: Session, album: AlbumState, server: lyrembed_server.Server | None) -> bool:
-    ui.step(4, "Lyrics")
+    ui.step(4, tr("Lyrics"))
     if server is not None and not in_library(session, album) and is_rip(session, album):
         # The server sees the library only: the lyrics come after the move.
         if (session.options.lyrics or session.cfg["lyrics_mode"]) == "skip":
             album.mark("lyrics", skipped=True)
             return True
-        ui.info(f"lyrembed runs on {server.address}, which sees only the music library: "
-                "the lyrics come after the album is moved there (Finish).")
+        ui.info(tr("lyrembed runs on {server}, which sees only the music library: "
+                   "the lyrics come after the album is moved there (Finish).", server=server.address))
         return True
     if server is not None and not in_library(session, album):
         # Not in the library and never moved there (not a rip): the server
         # never sees it, so the lyrembed here does it, if there is one.
-        ui.dim(f"lyrembed on {server.address} sees only the music library; "
-               "this album is outside it, so the lyrembed on this computer does its lyrics.")
+        ui.dim(tr("lyrembed on {server} sees only the music library; "
+                  "this album is outside it, so the lyrembed on this computer does its lyrics.", server=server.address))
         server = None
     if server is None and not session.lyrembed and session.lyrembed_problem:
-        ui.error(f"lyrembed does not start: {session.lyrembed_problem}")
-        answer = ui.choose("Then", [("q", "stop here; repair lyrembed and run cdport again to continue"),
-                                    ("s", "skip lyrics for this album")], default="q")
+        ui.error(tr("lyrembed does not start: {reason}", reason=session.lyrembed_problem))
+        answer = ui.choose(tr("Then"), [("q", tr("stop here; repair lyrembed and run cdport again to continue")),
+                                        ("s", tr("skip lyrics for this album"))], default="q")
         if answer == "q":
             raise Quit(1)
         album.mark("lyrics", skipped=True)
         return True
     if server is None and not session.lyrembed:
-        ui.warn(f"lyrembed is not installed, skipping. To install: {tools.lyrembed_install_hint()}")
+        ui.warn(tr("lyrembed is not installed, skipping. To install: {command}", command=tools.lyrembed_install_hint()))
         album.mark("lyrics", skipped=True)
         return True
     mode = session.options.lyrics or session.cfg["lyrics_mode"]
     files = tags.audio_files(album.folder)
     taggable = [f for f in files if lyrics.lyrembed_can_tag(f)]
     if not taggable:
-        ui.warn("lyrembed only handles FLAC, MP3, Ogg, Opus and M4A files, and this album has none; "
-                "skipping lyrics.")
+        ui.warn(tr("lyrembed only handles FLAC, MP3, Ogg, Opus and M4A files, and this album has none; "
+                   "skipping lyrics."))
         album.mark("lyrics", skipped=True)
         return True
     if len(taggable) < len(files):
-        ui.dim(f"lyrembed leaves {len(files) - len(taggable)} file(s) in other formats alone.")
+        ui.dim(trn("lyrembed leaves {n} file in another format alone.",
+                   "lyrembed leaves {n} files in other formats alone.", len(files) - len(taggable)))
     if mode == "ask":
-        options = [("a", "automatic: embed confident matches, no questions"),
-                   ("i", "interactive: choose for each track on lyrembed's page in the browser"),
-                   ("s", "skip")]
-        mode = {"a": "auto", "i": "interactive", "s": "skip"}[ui.choose("Lyrics", options, default="a")]
+        options = [("a", tr("automatic: embed confident matches, no questions")),
+                   ("i", tr("interactive: choose for each track on lyrembed's page in the browser")),
+                   ("s", tr("skip"))]
+        mode = {"a": "auto", "i": "interactive", "s": "skip"}[ui.choose(tr("Lyrics"), options, default="a")]
     romanize = ask_romanize(session) if mode == "auto" else None
     while True:
         if mode == "skip":
@@ -1359,17 +1396,17 @@ def _lyrics_step(session: Session, album: AlbumState, server: lyrembed_server.Se
             return True
         if mode == "auto" and code in (lyrics.EXIT_OK, lyrics.EXIT_BATCH_FAILURES):
             if code == lyrics.EXIT_BATCH_FAILURES:
-                ui.warn("lyrembed could not read or write some files (see its output above).")
+                ui.warn(tr("lyrembed could not read or write some files (see its output above)."))
             if after_automatic_lyrics(session, album, taggable, server):
                 return True
             mode = "interactive"
             continue
-        reason = {lyrics.EXIT_UNUSABLE_INPUT: "it could not use the folder",
-                  proc.CANNOT_START: "it could not be started (see above)",
-                  lyrics.SERVER_FAILED: "the server did not do it (see above)"}.get(code, f"exit code {code}")
-        ui.error(f"lyrembed failed: {reason}.")
-        answer = ui.choose("Then", [("r", "try again"), ("s", "skip lyrics"),
-                                    ("q", "stop here (continue later)")], default="r")
+        reasons = {lyrics.EXIT_UNUSABLE_INPUT: tr("it could not use the folder"),
+                   proc.CANNOT_START: tr("it could not be started (see above)"),
+                   lyrics.SERVER_FAILED: tr("the server did not do it (see above)")}
+        ui.error(tr("lyrembed failed: {reason}.", reason=reasons.get(code) or tr("exit code {code}", code=code)))
+        answer = ui.choose(tr("Then"), [("r", tr("try again")), ("s", tr("skip lyrics")),
+                                        ("q", tr("stop here (continue later)"))], default="r")
         if answer == "s":
             mode = "skip"
         elif answer == "q":
@@ -1430,9 +1467,9 @@ def _server_run(server: lyrembed_server.Server, folder: str, romanize: bool | No
         # As Ctrl+C on a lyrembed here: it finishes its current track.
         try:
             server.stop(run["run"])
-            ui.warn("lyrembed on the server stops after its current track.")
+            ui.warn(tr("lyrembed on the server stops after its current track."))
         except lyrembed_server.ServerError as exc:
-            ui.warn(f"Could not stop the run on the server: {exc}")
+            ui.warn(tr("Could not stop the run on the server: {reason}", reason=exc))
         ui.tool_end("lyrembed", lyrics.EXIT_INTERRUPTED)
         raise
     except lyrembed_server.ServerError:
@@ -1449,18 +1486,18 @@ def _server_page(session: Session, server: lyrembed_server.Server, folder: str) 
     back = handoff_url(session)
     page = server.open_page(folder, back, "cdport" if back else "")
     if back:
-        ui.dim("This tab now switches to lyrembed's page on the server, with the album. "
-               "When you're done there, \"Done – back to cdport\" brings you back here.")
-    ui.tool_start("lyrembed", f"{server.address}: the album's page", handoff=bool(back))
+        ui.dim(tr("This tab now switches to lyrembed's page on the server, with the album. When you're done "
+                  "there, “{button}” brings you back here.", button=tr("Done – back to cdport")))
+    ui.tool_start("lyrembed", tr("{server}: the album's page", server=server.address), handoff=bool(back))
     try:
         if back and ui.tool_handoff(page["url"]):
             while server.page_open(page["page"]):
                 ui.pause(SERVER_POLL_S)
         else:
             opened = container.open_url(page["url"])
-            ui.info(f"The album on lyrembed's page: {page['url']}"
-                    + ("" if opened else " (open it in your browser)"))
-            ui.wait_for_enter("Choose the lyrics there, then press Enter here")
+            ui.info(tr("The album on lyrembed's page: {link}", link=page["url"]) if opened
+                    else tr("The album on lyrembed's page: {link} (open it in your browser)", link=page["url"]))
+            ui.wait_for_enter(tr("Choose the lyrics there, then press Enter here"))
     except KeyboardInterrupt:
         ui.tool_end("lyrembed", lyrics.EXIT_INTERRUPTED)
         raise
@@ -1482,20 +1519,21 @@ def after_automatic_lyrics(session: Session, album: AlbumState, files: list[Path
     try:
         left = lyrics.without_lyrics(files)
     except tags.TagReadError as exc:
-        ui.warn(f"Cannot check which tracks got lyrics: {exc}")
+        ui.warn(tr("Cannot check which tracks got lyrics: {reason}", reason=exc))
         left = None
     if not left:
         if left == []:
-            ui.success(f"Every track has lyrics ({len(files)}).")
+            ui.success(tr("Every track has lyrics ({count}).", count=len(files)))
         album.mark("lyrics")
         offer_lyrics_check(session, album, server)
         return True
-    ui.warn(f"{len(left)} of {len(files)} tracks have no lyrics:")
+    ui.warn(trn("{n} of {total} tracks has no lyrics:", "{n} of {total} tracks have no lyrics:", len(left),
+                total=len(files)))
     for f in left:
         ui.dim(f"  {f.name}")
-    ui.dim("lyrembed's output above says why. Instrumental tracks stay without lyrics.")
-    answer = ui.choose("Then", [("i", "go through them interactively (its page in the browser shows every track)"),
-                                ("c", "continue without them")], default="i")
+    ui.dim(tr("lyrembed's output above says why. Instrumental tracks stay without lyrics."))
+    answer = ui.choose(tr("Then"), [("i", tr("go through them interactively (its page in the browser shows every track)")),
+                                ("c", tr("continue without them"))], default="i")
     if answer == "i":
         return False
     album.mark("lyrics")
@@ -1509,9 +1547,9 @@ def offer_lyrics_check(session: Session, album: AlbumState, server: lyrembed_ser
     now have lyrics, so it doubles as the review. The step is already marked
     done: the lyrics are embedded whatever happens in the check.
     """
-    answer = ui.choose("Lyrics embedded", [
-        ("c", "continue"),
-        ("l", "check them: open the album on lyrembed's page in the browser"),
+    answer = ui.choose(tr("Lyrics embedded"), [
+        ("c", tr("continue")),
+        ("l", tr("check them: open the album on lyrembed's page in the browser")),
     ], default="c")
     if answer == "c":
         return
@@ -1519,7 +1557,7 @@ def offer_lyrics_check(session: Session, album: AlbumState, server: lyrembed_ser
     if code == lyrics.EXIT_INTERRUPTED:
         raise KeyboardInterrupt
     if code != lyrics.EXIT_OK:
-        ui.warn(f"lyrembed ended with exit code {code}; the lyrics embedded before stay.")
+        ui.warn(tr("lyrembed ended with exit code {code}; the lyrics embedded before stay.", code=code))
 
 
 def handoff_url(session: Session) -> str:
@@ -1532,20 +1570,20 @@ def page_hint(session: Session) -> None:
     """Interactive lyrembed opens a page and waits; without this the terminal
     only shows an address, and it is not obvious how to get back to cdport."""
     if handoff_url(session):
-        ui.dim("This tab now switches to lyrembed's page with the album. "
-               "When you're done there, \"Done – back to cdport\" brings you back here.")
+        ui.dim(tr("This tab now switches to lyrembed's page with the album. When you're done there, "
+                  "“{button}” brings you back here.", button=tr("Done – back to cdport")))
     else:
-        ui.dim("lyrembed opens the album on its page in your browser. "
-               "Quit it there, or close the tab, to continue here.")
+        ui.dim(tr("lyrembed opens the album on its page in your browser. "
+                  "Quit it there, or close the tab, to continue here."))
 
 
 def ask_romanize(session: Session) -> bool | None:
     """Whether automatic mode romanizes; None (Enter) leaves it to lyrembed's
     own settings.auto_romanize, so its config stays the default."""
-    answer = ui.choose("Romanize the lyrics", [
-        ("l", "as set in lyrembed (settings.auto_romanize, off unless changed there)"),
-        ("y", "yes: romanized, layout from lyrembed's settings.romanization_layout"),
-        ("n", "no: as found"),
+    answer = ui.choose(tr("Romanize the lyrics"), [
+        ("l", tr("as set in lyrembed (settings.auto_romanize, off unless changed there)")),
+        ("y", tr("yes: romanized, layout from lyrembed's settings.romanization_layout")),
+        ("n", tr("no: as found")),
     ], default="l")
     return {"l": None, "y": True, "n": False}[answer]
 
@@ -1582,7 +1620,7 @@ def close_album(session: Session, album: AlbumState, waiting: bool) -> None:
 
 
 def finish_step(session: Session, album: AlbumState) -> bool:
-    ui.step(5, "Finish")
+    ui.step(5, tr("Finish"))
     server = session.lyrembed_server
     # The server's lyrics come after the move: they stay open, not skipped.
     # An album that is not a rip is not moved, so the server never sees it.
@@ -1590,64 +1628,67 @@ def finish_step(session: Session, album: AlbumState) -> bool:
                and (in_library(session, album) or is_rip(session, album)))
     passed = [name for name in ("tags", "lyrics") if album.is_open(name) and not (waiting and name == "lyrics")]
     if passed:
-        ui.dim(f"Not done: {' and '.join(passed)}. Finishing the album skips "
-               f"{'it' if len(passed) == 1 else 'them'}.")
+        if len(passed) == 1:
+            ui.dim(tr("Not done: {step}. Finishing the album skips it.", step=step_name(passed[0])))
+        else:
+            ui.dim(tr("Not done: {step} and {other}. Finishing the album skips them.",
+                      step=step_name(passed[0]), other=step_name(passed[1])))
     if waiting:
-        ui.dim(f"The lyrics follow in the library, from lyrembed on {server.address}.")
+        ui.dim(tr("The lyrics follow in the library, from lyrembed on {server}.", server=server.address))
     if _inside(album.folder, session.library_dir):
-        ui.info("The album is already in the music library.")
+        ui.info(tr("The album is already in the music library."))
         close_album(session, album, waiting)
         return True
     if not is_rip(session, album):
         # Moving is for rips: an album opened from anywhere else is where its
         # owner keeps it (a second library, a NAS cdport's library is not on).
-        ui.info(f"The album stays where it is: {ui.tilde(album.folder)}")
+        ui.info(tr("The album stays where it is: {folder}", folder=ui.tilde(album.folder)))
         close_album(session, album, False)
         return True
     files = tags.audio_files(album.folder)
     try:
         artist = tags.album_artist(files)
     except tags.TagReadError as exc:
-        ui.warn(f"Cannot read the album artist: {exc}")
+        ui.warn(tr("Cannot read the album artist: {reason}", reason=exc))
         artist = ""
     target = library.destination(session.library_dir, session.cfg["library_layout"], album.folder, artist)
     while True:
         exists = target.exists()
         merge = None
-        ui.info(f"Library folder: {ui.tilde(target)}")
+        ui.info(tr("Library folder: {folder}", folder=ui.tilde(target)))
         missing = not session.library_dir.is_dir()
         if missing:
-            ui.warn(f"The music library {ui.tilde(session.library_dir)} is not there (is it mounted?); "
-                    "cdport does not create it.")
+            ui.warn(tr("The music library {folder} is not there (is it mounted?); cdport does not create it.",
+                       folder=ui.tilde(session.library_dir)))
         if exists:
             try:
                 merge = library.plan_disc_merge(album.folder, target)
             except (library.MoveError, tags.TagReadError, OSError) as exc:
-                ui.warn(f"That folder holds this album, but this disc cannot join it: {exc}")
+                ui.warn(tr("That folder holds this album, but this disc cannot join it: {reason}", reason=exc))
             if merge:
-                ui.info(f"It holds disc {', '.join(merge.discs_there)} of this album; this is disc "
-                        f"{', '.join(merge.discs_here)}.")
+                ui.info(tr("It holds disc {discs} of this album; this is disc {this}.",
+                           discs=", ".join(merge.discs_there), this=", ".join(merge.discs_here)))
             else:
-                ui.warn("That folder already exists; cdport will not overwrite it.")
+                ui.warn(tr("That folder already exists; cdport will not overwrite it."))
         if merge:
-            options = [("a", f"add disc {', '.join(merge.discs_here)} to that folder")]
+            options = [("a", tr("add disc {discs} to that folder", discs=", ".join(merge.discs_here)))]
         else:
-            options = [] if exists else [("m", "move the album there")]
-        options += [("e", "enter another folder"), ("k", "keep it in the rip folder")]
-        answer = ui.choose("Move", options, default="a" if merge else "k" if exists or missing else "m")
+            options = [] if exists else [("m", tr("move the album there"))]
+        options += [("e", tr("enter another folder")), ("k", tr("keep it in the rip folder"))]
+        answer = ui.choose(tr("Move"), options, default="a" if merge else "k" if exists or missing else "m")
         if answer == "e":
-            entered = ui.ask_path("Folder", ui.tilde(target))
+            entered = ui.ask_path(tr("Folder"), ui.tilde(target))
             if entered:
                 target = expand(entered)
             continue
         if answer == "k":
             if waiting:
-                ui.warn(f"lyrembed on {server.address} can't see the rip folder, so no lyrics from it.")
+                ui.warn(tr("lyrembed on {server} can't see the rip folder, so no lyrics from it.", server=server.address))
                 if session.lyrembed:
-                    ui.info("The lyrembed on this computer does the lyrics instead.")
+                    ui.info(tr("The lyrembed on this computer does the lyrics instead."))
                     if not lyrics_step(session, album, local=True):
                         return False
-                    ui.step(5, "Finish")
+                    ui.step(5, tr("Finish"))
             close_album(session, album, False)
             return True
         try:
@@ -1657,7 +1698,7 @@ def finish_step(session: Session, album: AlbumState) -> bool:
                 root = session.library_dir if _inside(target, session.library_dir) else target.parent
                 library.move_album(album.folder, target, root)
         except (library.MoveError, OSError) as exc:
-            ui.error(f"Move failed: {exc}")
+            ui.error(tr("Move failed: {reason}", reason=exc))
             continue
         if merge:
             # The disc is in the library now; what is left here is not part of it.
@@ -1665,16 +1706,16 @@ def finish_step(session: Session, album: AlbumState) -> bool:
                 album.remove()  # the state file stays behind in the rip folder otherwise
                 album.folder.rmdir()
             except OSError as exc:
-                ui.warn(f"{ui.tilde(album.folder)} stayed in the rip folder ({exc.strerror or exc}); "
-                        "the disc's files are in the library.")
+                ui.warn(tr("{folder} stayed in the rip folder ({reason}); the disc's files are in the library.",
+                           folder=ui.tilde(album.folder), reason=exc.strerror or exc))
         album.folder = target
         close_album(session, album, waiting)
-        ui.success(f"Added disc {', '.join(merge.discs_here)} to {ui.tilde(target)}" if merge
-                   else f"Moved to {ui.tilde(target)}")
+        ui.success(tr("Added disc {discs} to {folder}", discs=", ".join(merge.discs_here), folder=ui.tilde(target))
+                   if merge else tr("Moved to {folder}", folder=ui.tilde(target)))
         try:
             session.logs = library.keep_logs_out(target, session.work_dir / LOG_FOLDER)
         except OSError as exc:
-            ui.warn(f"The rip log stayed in the library folder: {exc}")
+            ui.warn(tr("The rip log stayed in the library folder: {reason}", reason=exc))
         return True
 
 
@@ -1683,16 +1724,16 @@ LOG_FOLDER = "logs"
 
 
 def summary(session: Session, album: AlbumState) -> None:
-    ui.step(None, "Summary")
-    ui.field("Album", ui.tilde(album.folder))
-    ui.field("Tracks", len(tags.audio_files(album.folder)))
+    ui.step(None, tr("Summary"), key="summary")
+    ui.field(tr("Album"), ui.tilde(album.folder))
+    ui.field(tr("Tracks"), len(tags.audio_files(album.folder)))
     for name in ("rip", "tags", "lyrics", "finish"):
         if name in album.done:
-            ui.check(name.capitalize(), "done", True)
+            ui.check(step_name(name), tr("done"), True)
         elif name in album.skipped:
-            ui.check(name.capitalize(), "skipped", None)
+            ui.check(step_name(name), tr("skipped"), None)
         else:
-            ui.check(name.capitalize(), "open: run cdport again to continue", False)
+            ui.check(step_name(name), tr("open: run cdport again to continue"), False)
     logs = session.logs or sorted(album.folder.glob("*.log"))
     if logs:
-        ui.field("Log", ui.tilde(logs[0]))
+        ui.field(tr("Log"), ui.tilde(logs[0]))

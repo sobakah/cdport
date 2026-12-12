@@ -21,6 +21,7 @@ from pathlib import Path
 
 from . import audiotags, config
 from .config import __version__
+from .i18n import tr
 
 MB_SITE = "https://musicbrainz.org"
 MB_URL = f"{MB_SITE}/ws/2"
@@ -93,8 +94,8 @@ def http_get(url: str, timeout: float = 20, busy_waits: tuple[float, ...] | None
                     on_busy(wait)
                 time.sleep(wait)
                 continue
-            raise CoverError(f"{url}: HTTP {exc.code}" + (" (MusicBrainz is busy; try again later)"
-                                                         if exc.code == 503 else "")) from exc
+            raise CoverError(tr("{address}: HTTP {code} (MusicBrainz is busy; try again later)", address=url,
+                                code=exc.code) if exc.code == 503 else f"{url}: HTTP {exc.code}") from exc
         except (urllib.error.URLError, OSError) as exc:
             raise CoverError(f"{url}: {getattr(exc, 'reason', exc)}") from exc
     raise AssertionError("unreachable")
@@ -111,7 +112,7 @@ def _images(kind: str, mbid: str) -> list[dict]:
     except NotFound:
         return []
     except ValueError as exc:
-        raise CoverError(f"unexpected answer from the Cover Art Archive: {exc}") from exc
+        raise CoverError(tr("unexpected answer from the Cover Art Archive: {reason}", reason=exc)) from exc
     return data.get("images", [])
 
 
@@ -127,7 +128,7 @@ def release_group(release_id: str) -> str | None:
     except NotFound:
         return None
     except ValueError as exc:
-        raise CoverError(f"unexpected answer from MusicBrainz: {exc}") from exc
+        raise CoverError(tr("unexpected answer from MusicBrainz: {reason}", reason=exc)) from exc
     return data.get("release-group", {}).get("id")
 
 
@@ -189,7 +190,7 @@ def _search_albums(album: str, artist: str, limit: int) -> list[tuple[str, str]]
     try:
         data = json.loads(http_get(url))
     except ValueError as exc:
-        raise CoverError(f"unexpected answer from MusicBrainz: {exc}") from exc
+        raise CoverError(tr("unexpected answer from MusicBrainz: {reason}", reason=exc)) from exc
     found = []
     for group in data.get("release-groups", []):
         credit = "".join(c.get("name", "") + c.get("joinphrase", "") for c in group.get("artist-credit", []))
@@ -204,7 +205,7 @@ def image_type(data: bytes) -> tuple[str, str]:
         return "image/jpeg", ".jpg"
     if data.startswith(b"\x89PNG\r\n\x1a\n"):
         return "image/png", ".png"
-    raise CoverError("not a JPEG or PNG picture")
+    raise CoverError(tr("not a JPEG or PNG picture"))
 
 
 def missing(files: list[Path]) -> list[Path]:
@@ -220,9 +221,9 @@ def current(files: list[Path]) -> str:
     for f in audiotags.editable(files):
         for picture in audiotags.open_file(f).pictures():
             if picture.type == FRONT_COVER:
-                kind = picture.mime.split("/")[-1].upper() if picture.mime else "picture"
+                kind = picture.mime.split("/")[-1].upper() if picture.mime else tr("picture")
                 return f"{kind}, {len(picture.data) // 1024} KB"
-    return "no front cover (other pictures only)"
+    return tr("no front cover (other pictures only)")
 
 
 def release_thumbnail(release_id: str) -> str:

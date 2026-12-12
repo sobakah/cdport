@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from . import ui
+from .i18n import tr
 
 # How long a tool may take to finish after Ctrl+C before it is terminated.
 INTERRUPT_GRACE_SECONDS = 15
@@ -104,7 +105,8 @@ def _cannot_start(cmd: list[str], exc: OSError) -> None:
     """Report a tool that does not start (missing, or a launcher whose
     interpreter is gone) the way a shell would, so callers handle it like
     any other failed run instead of crashing."""
-    print(f"cdport: cannot start {cmd[0]}: {exc.strerror or exc}", file=sys.stderr)
+    print("cdport: " + tr("cannot start {program}: {reason}", program=cmd[0], reason=exc.strerror or exc),
+          file=sys.stderr)
 
 
 def _let_finish(proc: subprocess.Popen) -> None:
@@ -157,7 +159,7 @@ def run_tail(cmd: list[str], cwd: Path | None = None, lines: int = 3,
         output = _PtyOutput(cmd, cwd) if _use_pty() else _PipeOutput(cmd, cwd)
     except OSError as exc:
         _cannot_start(cmd, exc)
-        return CANNOT_START, [f"cannot start {cmd[0]}: {exc.strerror or exc}"]
+        return CANNOT_START, [tr("cannot start {program}: {reason}", program=cmd[0], reason=exc.strerror or exc)]
     tail = b""
     _track(output.proc)
 
@@ -273,7 +275,7 @@ class Launched:
             return None
         self.stderr_file.seek(0)
         text = self.stderr_file.read().decode(errors="replace").strip()
-        return text or f"exited with code {code}"
+        return text or tr("exited with code {code}", code=code)
 
     def close(self) -> None:
         """Done checking: close cdport's end of the error output (the

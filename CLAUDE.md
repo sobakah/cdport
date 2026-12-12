@@ -4,7 +4,7 @@ cdport turns an audio CD into a tagged FLAC album with cover and lyrics by drivi
 cyanrip rips, a tag editor (cdport's own on the page, Ear Tag and co. in the terminal) revises the
 tags, lyrembed embeds lyrics. It is glue: it doesn't rip or fetch lyrics itself. One flow in `app.py`
 runs in the terminal or on a page in the browser (`--web`, stdlib HTTP server, Preact and htm, copied
-in). Python 3.10+, mutagen, jeepney (D-Bus). User docs: `README.md` and `docs/`; there is no design
+in). In English and German. Python 3.10+, mutagen, jeepney (D-Bus). User docs: `README.md` and `docs/`; there is no design
 document, so this file holds the design.
 
 ## The program family
@@ -126,6 +126,11 @@ cdport/
   web.py, static/     The page (base.css, icons.js and vendor/ are lyrembed's)
   dbus_service.py, desktop.py    The D-Bus interface, the app-menu entry
   container.py        Toolbox and distrobox (see the family block)
+  i18n.py             Languages: tr() and trn(), reads translations/*.po (lyrembed's, unchanged;
+                      static/i18n.js is the page's)
+  translations/de.po  The German texts (package data)
+tools/translations.py Keeps translations/*.po in step with the source and checks them (lyrembed's,
+                      pointed at cdport)
 docs/                 RIPPING, CONFIGURATION, INTERFACES (for users), DOCUMENTATION (how to write)
 tests/                test_cdport.py; data/: 50 ms of silence in four formats
 config.example.json   Generated from config.py (see Conventions)
@@ -140,6 +145,7 @@ pip install -e ".[dev]"          # development install (pytest, pyflakes)
 ./run.py                         # run from the checkout; ./cover.py for cdport-cover
 python3 -m pytest -q             # the whole suite, about 15 s
 pyflakes cdport tests
+python3 tools/translations.py    # new and changed texts into translations/*.po, to translate there
 python -c 'from pathlib import Path; from cdport import config; config.write_example(Path("config.example.json"))'
 ```
 
@@ -217,12 +223,28 @@ never add contact details without asking the owner.
   are data, not text: that lets the page run the same flow.
 - **Errors are reported, never swallowed.** Optional packages stay optional: a missing one disables one
   feature and says so where it's used.
-- Type hints and docstrings on public functions; docstrings say *why*. Code and UI are in English.
+- Type hints and docstrings on public functions; docstrings say *why*. Code and comments are in English.
 - **Code shared in the family is copied, not imported** (`selfupdate.py` comes from picktag).
 - **Settings**: a new key goes into `DEFAULT_CONFIG` and `SETTING_HELP`, then regenerate
   `config.example.json` (a test checks it). A wrong value falls back to its default and is reported.
 - **Several artists follow Picard**: `ARTIST` is the credit, `ARTISTS` the names; the same for
   `ALBUMARTIST`. cyanrip writes the credit only.
+
+### Languages
+
+- **Every text a person reads stands in English in `tr()` or `trn()`**, in Python and on the page: a
+  whole sentence with `{names}`, whose values may be a piece of `html` on the page. Constants read
+  before a language is chosen are wrapped in `mark()` and go through `tr()` where they are used.
+- **A commit that adds or changes a text also has its German.** `tools/translations.py` puts the texts
+  into the catalogue and names what is missing; `test_every_text_is_translated` fails meanwhile.
+- **What programs read stays English**: `--help` and the option errors, D-Bus (`--dbus` is dispatched
+  before `config.choose_language`), `web.RUNNING_LINE` and `web.FINISHED_LINE`.
+- **Code never compares translated words**: a heading has its `key` (`ui.step`), a new cover its `topic`
+  (`ui.success`), a place in the folder list its `key`.
+- The setting `language`, else the system's, for the whole process (`i18n.set_default`): one user, so
+  no language per request as in lyrembed's server mode.
+- German is worded like lyrembed's; the head of `de.po` lists the words used. German is longer: look at
+  a changed layout in German too.
 
 ### Front ends and the page
 
@@ -315,7 +337,10 @@ The calls are in `docs/INTERFACES.md` and `dbus_service`'s docstring. Jewelcase 
   front end's questions. `FakeLyrembedServer` is lyrembed's server in memory. `toolbox` makes a container.
 - `test_dbus_on_a_real_bus_started_by_the_bus` runs a private dbus-daemon. Its config needs
   `<allow eavesdrop="true"/>`, or the client hangs. It skips without jeepney or dbus-daemon.
-- The suite has no browser test: check changes to the page in headless Chrome.
+- Tests run in English (`in_english`); one about German sets `LANG` or calls `i18n.set_default`.
+- The suite has no browser test: check changes to the page in headless Chrome, driven over its DevTools
+  protocol (the system Python has `websockets`). `--screenshot` fires before the long poll answers,
+  and `--virtual-time-budget` never ends with it.
 
 ## Releasing
 

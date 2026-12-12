@@ -8,6 +8,7 @@ from datetime import datetime
 from pathlib import Path
 
 from .config import STAGING_PREFIX, STATE_FILE_NAME
+from .i18n import tr
 
 STEPS = ("rip", "tags", "lyrics", "finish")
 
@@ -78,7 +79,7 @@ def load(folder: Path) -> AlbumState:
         done = [s for s in data.get("done", []) if s in STEPS]
         skipped = [s for s in data.get("skipped", []) if s in STEPS]
     except (OSError, ValueError, AttributeError) as exc:
-        raise ValueError(f"cannot read {path}: {exc}") from exc
+        raise ValueError(tr("cannot read {file}: {reason}", file=path, reason=exc)) from exc
     return AlbumState(folder, done=done, skipped=skipped)
 
 

@@ -10,6 +10,7 @@ from urllib.parse import urlsplit
 
 from . import app, config, ui
 from .config import __version__
+from .i18n import tr
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -113,7 +114,7 @@ def _restart(restart: app.Restart) -> int:
         os.execvp(restart.argv[0], restart.argv)
     except OSError as exc:
         os.environ.pop(RESTART_ENV, None)
-        ui.error(f"Could not start the new cdport ({exc}); start it again yourself.")
+        ui.error(tr("Could not start the new cdport ({reason}); start it again yourself.", reason=exc))
         return 1
     return 0  # pragma: no cover - execvp does not return
 
@@ -122,14 +123,17 @@ def main(argv: list[str] | None = None) -> int:
     port, token = _take_restart()
     parser = build_parser()
     args = parser.parse_args(argv)
+    if args.dbus:  # before the language: what goes over the bus stays English
+        from . import dbus_service
+
+        return dbus_service.serve()
+    # Not for --help, the option errors and D-Bus: programs read those, in
+    # English (lyrembed's rule).
+    config.choose_language(args.config)
     if args.install or args.uninstall:
         return _install(install=args.install)
     if args.install_desktop_entry or args.remove_desktop_entry:
         return _desktop_entry(install=args.install_desktop_entry)
-    if args.dbus:
-        from . import dbus_service
-
-        return dbus_service.serve()
     if args.install_dbus_service or args.remove_dbus_service:
         return _dbus_service(install=args.install_dbus_service)
 
@@ -166,7 +170,7 @@ def main(argv: list[str] | None = None) -> int:
     if moved:
         (ui.info if moved[0] else ui.warn)(moved[1])
     for message in warnings:
-        ui.warn(f"Warning: {message}")
+        ui.warn(tr("Warning: {message}", message=message))
 
     options = app.Options(folder=args.folder, device=args.device or "",
                           lyrics=args.lyrics or "", editor=args.editor or "",
@@ -183,7 +187,7 @@ def main(argv: list[str] | None = None) -> int:
             return web.serve(session, open_browser=not args.no_browser, port=port, token=token,
                              back=(args.return_url, args.return_name) if args.return_url else None,
                              warnings=([moved[1]] if moved and not moved[0] else [])
-                             + [f"Warning: {message}" for message in warnings],
+                             + [tr("Warning: {message}", message=message) for message in warnings],
                              notes=[moved[1]] if moved and moved[0] else [],
                              unvisited=args.unvisited_timeout)
         return run_session(session)
@@ -197,14 +201,15 @@ def _desktop_entry(install: bool) -> int:
     try:
         if install:
             entry, icon, command, leftover = desktop.install()
-            ui.success(f"Added cdport to the app menu: {entry}")
+            ui.success(tr("Added cdport to the app menu: {file}", file=entry))
             if leftover:
-                ui.warn(f"cdimport's old entry is still there: {leftover}")
-            ui.info(f"It starts: {' '.join(command + desktop.PAGE_ARGUMENTS)}")
-            ui.info("Run this again after installing cdport elsewhere (pipx, another checkout).")
+                ui.warn(tr("cdimport's old entry is still there: {file}", file=leftover))
+            ui.info(tr("It starts: {command}", command=" ".join(command + desktop.PAGE_ARGUMENTS)))
+            ui.info(tr("Run this again after installing cdport elsewhere (pipx, another checkout)."))
         else:
             removed = desktop.remove()
-            ui.success("Removed: " + ", ".join(str(p) for p in removed) if removed else "There was no app-menu entry.")
+            ui.success(tr("Removed: {files}", files=", ".join(str(p) for p in removed)) if removed
+                       else tr("There was no app-menu entry."))
     except desktop.DesktopError as exc:
         ui.error(str(exc))
         return 2
@@ -223,16 +228,17 @@ def _dbus_service(install: bool) -> int:
     try:
         if install:
             path, command, unreloaded = dbus_service.install_service_file()
-            ui.success(f"The session bus starts cdport for {dbus_service.BUS_NAME}: {path}")
-            ui.info(f"It starts: {' '.join(command)} --dbus")
+            ui.success(tr("The session bus starts cdport for {name}: {file}", name=dbus_service.BUS_NAME, file=path))
+            ui.info(tr("It starts: {command}", command=" ".join([*command, "--dbus"])))
             if unreloaded:
-                ui.warn(f"Could not tell the bus to read it ({unreloaded}); it does at the next login.")
-            ui.info("Run this again after installing cdport elsewhere (pipx, another checkout).")
+                ui.warn(tr("Could not tell the bus to read it ({reason}); it does at the next login.", reason=unreloaded))
+            ui.info(tr("Run this again after installing cdport elsewhere (pipx, another checkout)."))
         else:
             removed = dbus_service.remove_service_file()
-            ui.success(f"Removed: {removed}" if removed else "There was no D-Bus service file.")
+            ui.success(tr("Removed: {files}", files=removed) if removed else tr("There was no D-Bus service file."))
     except OSError as exc:
-        ui.error(f"Could not {'write' if install else 'remove'} the D-Bus service file: {exc}")
+        ui.error(tr("Could not write the D-Bus service file: {reason}", reason=exc) if install
+                 else tr("Could not remove the D-Bus service file: {reason}", reason=exc))
         return 2
     return 0
 
@@ -248,7 +254,7 @@ def run_session(session: app.Session) -> int:
     except KeyboardInterrupt:
         if ui.in_terminal():  # the cursor is still after ^C
             print()
-        ui.warn("Stopped.")
+        ui.warn(tr("Stopped."))
         _resume_hint(session)
         return 130
 
@@ -256,7 +262,7 @@ def run_session(session: app.Session) -> int:
 def _resume_hint(session: app.Session) -> None:
     album = session.album
     if album and album.next_step() and album.path.exists():
-        ui.info(f"Finished steps are saved. Run cdport again to continue with {album.folder.name}.")
+        ui.info(tr("Finished steps are saved. Run cdport again to continue with {album}.", album=album.folder.name))
 
 
 if __name__ == "__main__":  # pragma: no cover

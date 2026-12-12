@@ -7,6 +7,7 @@ from typing import Any
 
 from . import proc
 from .tags import TagReadError
+from .i18n import tr
 
 # lyrembed's exit codes. In batch mode (--auto) a track without a confident
 # match counts as skipped, not failed: 0 also means "nothing embedded", and 1
@@ -43,7 +44,7 @@ def has_lyrics(path: Path) -> bool:
     try:
         import mutagen
     except ImportError as exc:
-        raise TagReadError("the Python package 'mutagen' is not installed") from exc
+        raise TagReadError(tr("the Python package 'mutagen' is not installed")) from exc
     try:
         audio = mutagen.File(path)
     except Exception as exc:  # mutagen raises many unrelated types for broken files

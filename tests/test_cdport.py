@@ -17,6 +17,20 @@ from cdport.config import STAGING_PREFIX, STATE_FILE_NAME  # noqa: E402
 
 
 @pytest.fixture(autouse=True)
+def in_english(monkeypatch):
+    """The suite runs alike under every locale: English, unless a test asks
+    for another language (lyrembed's fixture)."""
+    from cdport import i18n
+    for name in ("LANGUAGE", "LC_ALL", "LC_MESSAGES"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("LANG", "C.UTF-8")
+    i18n.set_default("en")
+    yield
+    i18n.set_default("en")
+    i18n.use("")
+
+
+@pytest.fixture(autouse=True)
 def private_dirs(tmp_path, tmp_path_factory, monkeypatch):
     """Keep the update-check cache, config search and drive locks away from
     the real home, so a test run never sees (or blocks) a real rip."""
@@ -1895,8 +1909,8 @@ def test_fast_rip_rereads_unconfirmed_tracks_securely(tmp_path, monkeypatch, cap
     assert tracks == [2, 3] and kwargs["eject"] is True
     assert calls["eject"] == []  # the re-rip ejects with -Q
     out = capsys.readouterr().out
-    assert "does not confirm track(s) 2, 3; ripping them again securely" in out
-    assert "track(s) 3 after the secure rip either" in out
+    assert "does not confirm tracks 2, 3; ripping them again securely" in out
+    assert "track 3 after the secure rip either" in out
 
 
 def test_failed_rerip_keeps_the_fast_tracks_and_ejects(tmp_path, monkeypatch, capsys):
@@ -1907,7 +1921,7 @@ def test_failed_rerip_keeps_the_fast_tracks_and_ejects(tmp_path, monkeypatch, ca
     feed_input(monkeypatch, ["r"])
     assert app.preview_and_rip(session, "/dev/sr0") is not None
     assert calls["eject"] == ["/dev/sr0"]
-    assert "track(s) 1 stay, unconfirmed" in capsys.readouterr().err
+    assert "track 1 stays, unconfirmed" in capsys.readouterr().err
 
 
 def test_secure_mode_and_discs_without_accuraterip(tmp_path, monkeypatch, capsys):
@@ -2532,7 +2546,7 @@ def test_automatic_lyrics_asks_about_romanization(tmp_path, monkeypatch, album_d
     # Every track got lyrics: offer to check them.
     (lyrics.EXIT_OK, True, ["l"], ["auto", "interactive"], "Every track has lyrics (1)"),
     # lyrembed exits 0 although it found nothing: cdport sees it in the tags.
-    (lyrics.EXIT_OK, False, [""], ["auto", "interactive"], "1 of 1 tracks have no lyrics"),
+    (lyrics.EXIT_OK, False, [""], ["auto", "interactive"], "1 of 1 tracks has no lyrics"),
     # Exit 1 means files it could not write; continuing keeps what it embedded.
     (lyrics.EXIT_BATCH_FAILURES, False, ["c"], ["auto"], "could not read or write some files"),
 ])
@@ -4652,7 +4666,7 @@ def test_step_option_begins_with_that_step(tmp_path, monkeypatch, album_dir, cap
     answers = feed_input(monkeypatch, ["k", "q"])
     assert run_cli(tmp_path, monkeypatch, [str(album_dir), "--step", "finish"]) == 0
     out = capsys.readouterr().out
-    assert answers == [] and "3. Tags" not in out and "Not done: tags and lyrics" in out
+    assert answers == [] and "3. Tags" not in out and "Not done: Tags and Lyrics" in out
     assert "– Tags      skipped" in out and "– Lyrics    skipped" in out
 
 
@@ -5232,8 +5246,8 @@ def test_a_rip_gets_isrcs_from_musicbrainz_and_keeps_the_discs_own(tmp_path, mon
     assert [flac_isrcs(folder / f"0{n}.flac") for n in range(1, 6)] == [
         ["KRA401700001"], ["GBAYE0000351"], ["NLA507900001"], [], []]
     out = capsys.readouterr().out
-    assert "Added ISRCs from MusicBrainz to 2 track(s)." in out
-    assert "MusicBrainz has no ISRC for 1 track(s)." in out
+    assert "Added ISRCs from MusicBrainz to 2 tracks." in out
+    assert "MusicBrainz has no ISRC for 1 track." in out
     assert "No ISRC for 05.flac: no track of the MusicBrainz release" in out
 
 
@@ -5724,3 +5738,86 @@ def test_tool_output_keeps_its_place_behind_a_pipe(monkeypatch):
     piped.flush()
     text = raw.getvalue().decode()
     assert text.index("before the tool") < text.index("the tool says")
+
+
+# --- languages -----------------------------------------------------------------
+def _translations_tool():
+    """tools/translations.py as a module (lyrembed's, pointed at cdport)."""
+    import importlib.util
+    path = Path(__file__).resolve().parent.parent / "tools" / "translations.py"
+    spec = importlib.util.spec_from_file_location("translations_tool", path)
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module        # where dataclass looks it up
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_every_text_is_translated():
+    # A new text needs its German in the same commit: python tools/translations.py.
+    assert _translations_tool().problems() == []
+
+
+def test_the_language_follows_the_system_unless_the_setting_says_otherwise(tmp_path, monkeypatch):
+    from cdport import i18n
+    config_file = tmp_path / "config.json"
+    monkeypatch.setenv("LANG", "de_DE.UTF-8")
+    config.choose_language(config_file)
+    assert i18n.language() == "de"
+    config_file.write_text('{"language": "en"}', encoding="utf-8")
+    config.choose_language(config_file)
+    assert i18n.language() == "en"
+    config_file.write_text('{"language": "fr"}', encoding="utf-8")   # none such: reported, the system's
+    config.choose_language(config_file)
+    assert i18n.language() == "de"
+    with pytest.raises(config.ConfigError, match="„language“ muss eines von system, en, de sein"):
+        config.load_config(config_file)
+
+
+def test_in_german_the_terminal_asks_in_german_and_takes_j_for_yes(monkeypatch, capsys):
+    from cdport import i18n
+    i18n.set_default("de")
+    feed_input(monkeypatch, ["x", "j"])
+    assert ui.confirm(i18n.tr("Delete this folder?")) is True
+    assert "Bitte antworten Sie mit j oder n." in capsys.readouterr().out
+    feed_input(monkeypatch, ["y"])
+    assert ui.confirm("?") is True    # the English key still works
+
+
+def test_what_programs_read_stays_english(tmp_path, monkeypatch, capsys):
+    """lyrembed, Jewelcase and the D-Bus service read these lines; --help and
+    the D-Bus service are for programs too."""
+    from cdport import dbus_service, i18n
+    monkeypatch.setenv("LANG", "de_DE.UTF-8")
+    seen = []
+    monkeypatch.setattr(dbus_service, "serve", lambda: seen.append(i18n.language()) or 0)
+    assert cli.main(["--dbus"]) == 0 and seen == ["en"]
+    i18n.set_default("de")
+    assert web.RUNNING_LINE.format(name="cdport", url="u") == "cdport is running at u"
+    with pytest.raises(SystemExit):
+        cli.main(["--help"])
+    assert "continue with an album ripped earlier" in capsys.readouterr().out
+
+
+def test_the_page_comes_with_its_catalogue_and_places_by_key(page, monkeypatch):
+    from cdport import i18n
+    i18n.set_default("de")
+    response, body = _http(page, "GET", "/")
+    text = body.decode()
+    assert response.status == 200 and '<html lang="de">' in text
+    assert "Die Seite von cdport braucht JavaScript." in text and '"Liedtexte"' in text
+    places = web.folder_listing("", page.run.session)["places"]
+    assert places[-1]["key"] == "home" and places[-1]["name"] == "Persönlicher Ordner"
+
+
+def test_the_app_menu_entry_has_the_german_texts_too(tmp_path):
+    text = desktop.entry_text(["/x/cdport"], tmp_path / "icon.svg")
+    assert "GenericName=CD ripper\n" in text and "GenericName[de]=CD-Ripper\n" in text
+    assert "Comment[de]=Eine Audio-CD als getaggtes FLAC-Album mit Liedtexten rippen\n" in text
+
+
+def test_a_label_as_long_as_the_column_keeps_a_space(capsys):
+    """German "Bibliothek" fills the ten characters of the label column."""
+    ui.field("Bibliothek", "~/Musik")
+    ui.check("Bibliothek", "~/Musik", True)
+    out = capsys.readouterr().out
+    assert "Bibliothek ~/Musik" in out and "Bibliothek~" not in out

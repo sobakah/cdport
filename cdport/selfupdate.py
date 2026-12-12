@@ -23,6 +23,7 @@ from pathlib import Path
 
 from . import container
 from .config import NAME, OLD_NAME, __version__
+from .i18n import tr
 
 REPO = "https://github.com/sobakah/cdport.git"
 RELEASES = "https://github.com/sobakah/cdport/releases"
@@ -49,21 +50,21 @@ def latest(timeout: float = 30) -> str:
     """The newest release tag (x.y.z) of cdport's repository."""
     git = shutil.which("git")
     if git is None:
-        raise UpdateError("git isn't installed")
+        raise UpdateError(tr("git isn't installed"))
     try:
         result = subprocess.run([git, "-c", "core.askPass=", "ls-remote", "--tags", "--refs", REPO],
                                 stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=timeout,
                                 env=_git_env(), start_new_session=True)
     except subprocess.TimeoutExpired:
-        raise UpdateError("GitHub didn't answer") from None
+        raise UpdateError(tr("GitHub didn't answer")) from None
     except OSError as exc:
-        raise UpdateError(f"git didn't start: {exc}") from None
+        raise UpdateError(tr("git didn't start: {reason}", reason=exc)) from None
     if result.returncode != 0:
         last = (result.stderr.strip().splitlines() or [f"git ended with code {result.returncode}"])[-1]
         raise UpdateError(last.removeprefix("fatal: "))
     tags = [tuple(int(n) for n in m.groups()) for line in result.stdout.splitlines() if (m := _TAG.search(line))]
     if not tags:
-        raise UpdateError("no releases found")
+        raise UpdateError(tr("no releases found"))
     return ".".join(map(str, max(tags)))
 
 

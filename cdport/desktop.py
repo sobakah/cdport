@@ -16,7 +16,8 @@ import subprocess
 import sys
 from pathlib import Path
 
-from . import container
+from . import container, i18n
+from .i18n import mark, tr
 
 ICON_SOURCE = Path(__file__).with_name("static") / "icon.svg"
 ENTRY_NAME = "cdport.desktop"
@@ -86,6 +87,22 @@ def exec_argument(argument: str) -> str:
     return argument.replace("\\", "\\\\").replace("%", "%%")
 
 
+# The entry's texts, by their key; each is also written in the languages
+# cdport has, and the desktop takes its own (as lyrembed's entry does).
+_TEXTS = {
+    "GenericName": mark("CD ripper"),
+    "Comment": mark("Rip an audio CD to a tagged FLAC album with lyrics"),
+    # Translators: words to find cdport with in the app menu's search, each with ";".
+    "Keywords": mark("cd;rip;ripper;flac;cyanrip;musicbrainz;lyrics;"),
+}
+
+
+def _in_every_language(key: str) -> list[str]:
+    text = _TEXTS[key]
+    translated = {code: i18n.catalogue(code).messages.get(text) for code in i18n.languages()}
+    return [f"{key}={text}"] + [f"{key}[{code}]={found[0]}" for code, found in translated.items() if found]
+
+
 def entry_text(command: list[str], icon: Path) -> str:
     # %f: a folder dropped on the launcher is an album ripped earlier.
     exec_line = " ".join(exec_argument(a) for a in command + PAGE_ARGUMENTS) + " %f"
@@ -93,8 +110,8 @@ def entry_text(command: list[str], icon: Path) -> str:
         "[Desktop Entry]",
         "Type=Application",
         "Name=cdport",
-        "GenericName=CD ripper",
-        "Comment=Rip an audio CD to a tagged FLAC album with lyrics",
+        *_in_every_language("GenericName"),
+        *_in_every_language("Comment"),
         f"Exec={exec_line}",
         f"Icon={icon}",
         # The page opens in the browser; a terminal would only show its address.
@@ -103,7 +120,7 @@ def entry_text(command: list[str], icon: Path) -> str:
         # keep turning until it times out.
         "StartupNotify=false",
         "Categories=AudioVideo;Audio;",
-        "Keywords=cd;rip;ripper;flac;cyanrip;musicbrainz;lyrics;",
+        *_in_every_language("Keywords"),
         "",
     ])
 
@@ -122,7 +139,7 @@ def install() -> tuple[Path, Path, list[str], str | None]:
     """Write the icon and the entry; returns their paths, the command, and
     why cdimport's old entry is still there (None when it is not)."""
     if not supported():
-        raise DesktopError("App-menu entries are written for Linux and BSD desktops only.")
+        raise DesktopError(tr("App-menu entries are written for Linux and BSD desktops only."))
     # In a toolbox or distrobox the desktop reads the entry on the host.
     command = container.on_host(launch_command())
     entry, icon = entry_path(), icon_path()
@@ -132,7 +149,7 @@ def install() -> tuple[Path, Path, list[str], str | None]:
         entry.parent.mkdir(parents=True, exist_ok=True)
         entry.write_text(entry_text(command, icon), encoding="utf-8")
     except OSError as exc:
-        raise DesktopError(f"Could not write the app-menu entry: {exc}") from exc
+        raise DesktopError(tr("Could not write the app-menu entry: {reason}", reason=exc)) from exc
     # Two entries for one program; the old one starts the cdimport alias.
     # The new one works either way, so a failure here is only reported.
     try:
@@ -153,7 +170,7 @@ def _unlink(paths: list[Path]) -> list[Path]:
         except FileNotFoundError:
             continue
         except OSError as exc:
-            raise DesktopError(f"Could not remove '{path}': {exc}") from exc
+            raise DesktopError(tr("Could not remove '{file}': {reason}", file=path, reason=exc)) from exc
     return removed
 
 

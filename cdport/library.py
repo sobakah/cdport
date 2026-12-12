@@ -10,6 +10,7 @@ from pathlib import Path
 
 from . import tags
 from .config import STATE_FILE_NAME
+from .i18n import tr
 
 # Path separators, NUL and the characters Windows forbids in file names.
 _UNSAFE = re.compile(r'[\x00/\\:*?"<>|]')
@@ -46,13 +47,13 @@ def move_album(source: Path, target: Path, root: Path) -> None:
     mount point, and a mistyped library path a new local folder; either
     would quietly take albums meant for the library."""
     if target.exists():
-        raise MoveError(f"{target} already exists - not overwriting it")
+        raise MoveError(tr("{folder} already exists - not overwriting it", folder=target))
     if not root.is_dir():
-        raise MoveError(f"{root} does not exist (is it mounted?); cdport does not create it")
+        raise MoveError(tr("{folder} does not exist (is it mounted?); cdport does not create it", folder=root))
     try:
         target.relative_to(root)
     except ValueError:
-        raise MoveError(f"{target} is not inside {root}") from None
+        raise MoveError(tr("{folder} is not inside {library}", folder=target, library=root)) from None
     target.parent.mkdir(parents=True, exist_ok=True)
     shutil.move(str(source), str(target))
 
@@ -102,7 +103,7 @@ def plan_disc_merge(source: Path, target: Path) -> DiscMerge | None:
             files.append(f)
             renamed[f] = name
         else:
-            raise MoveError(f"{existing} already exists with other content - not merging")
+            raise MoveError(tr("{file} already exists with other content - not merging", file=existing))
     return DiscMerge(sorted(discs_there, key=_disc_order), sorted(discs_here, key=_disc_order),
                      files, duplicates, renamed)
 
@@ -126,7 +127,7 @@ def merge_disc(plan: DiscMerge, target: Path) -> None:
         for f in plan.files:
             destination = target / plan.renamed.get(f, f.name)
             if destination.exists():  # appeared since the plan was made
-                raise MoveError(f"{destination} already exists - not overwriting it")
+                raise MoveError(tr("{folder} already exists - not overwriting it", folder=destination))
             shutil.move(str(f), str(destination))
             moved.append((f, destination))
     except (MoveError, OSError) as exc:
@@ -137,9 +138,9 @@ def merge_disc(plan: DiscMerge, target: Path) -> None:
             except OSError:
                 stuck.append(destination.name)
         if stuck:
-            raise MoveError(f"{exc}; these files could not be moved back and are in {target}: "
-                            + ", ".join(stuck)) from exc
-        raise MoveError(f"{exc}; the disc stays where it was") from exc
+            raise MoveError(tr("{reason}; these files could not be moved back and are in {folder}: {files}",
+                               reason=exc, folder=target, files=", ".join(stuck))) from exc
+        raise MoveError(tr("{reason}; the disc stays where it was", reason=exc)) from exc
     for f in plan.duplicates:
         f.unlink()
 

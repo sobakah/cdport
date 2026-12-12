@@ -27,7 +27,7 @@ cdimport-cover = "cdport.covertool:main"
 packages = ["cdport"]
 
 [tool.setuptools.package-data]
-cdport = ["static/*.html", "static/*.js", "static/*.css", "static/*.svg", "static/vendor/*"]
+cdport = ["translations/*.po", "static/*.html", "static/*.js", "static/*.css", "static/*.svg", "static/vendor/*"]
 
 [tool.setuptools.dynamic]
 version = { attr = "cdport.config.__version__" }

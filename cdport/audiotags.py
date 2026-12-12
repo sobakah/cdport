@@ -20,6 +20,8 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
+from .i18n import tr
+
 # The formats lyrembed tags (its SUPPORTED_EXTENSIONS); .ogg may also hold
 # Speex or FLAC, which carry Vorbis comments too.
 EXTENSIONS = (".flac", ".mp3", ".ogg", ".opus", ".m4a")
@@ -61,11 +63,11 @@ def open_file(path: Path) -> "TagFile":
         from mutagen.mp4 import MP4
         from mutagen.ogg import OggFileType
     except ImportError as exc:
-        raise TagError("the Python package 'mutagen' is not installed") from exc
+        raise TagError(tr("the Python package 'mutagen' is not installed")) from exc
     try:
         audio = mutagen.File(path)
     except Exception as exc:  # mutagen raises many unrelated types for broken files
-        raise TagError(f"{path.name} cannot be read: {exc}") from exc
+        raise TagError(tr("{file} cannot be read: {reason}", file=path.name, reason=exc)) from exc
     if isinstance(audio, FLAC):
         return FlacTags(path, audio)
     if isinstance(audio, OggFileType):
@@ -74,7 +76,7 @@ def open_file(path: Path) -> "TagFile":
         return Id3Tags(path, audio)
     if isinstance(audio, MP4):
         return Mp4Tags(path, audio)
-    raise TagError(f"{path.name} is not a FLAC, MP3, Ogg, Opus or M4A file cdport can tag.")
+    raise TagError(tr("{file} is not a FLAC, MP3, Ogg, Opus or M4A file cdport can tag.", file=path.name))
 
 
 def front_cover(pictures: list[Picture]) -> Picture | None:
@@ -91,15 +93,14 @@ def value_problem(kind: str, key: str, value: str) -> str:
         return ""
     if kind == "M4A" and key in ("tracknumber", "discnumber"):
         if not _NUMBER.match(value) or any(int(n) > 65535 for n in value.split("/")):
-            return f"M4A files take only numbers as {_SAY[key]}, like 3 or 3/12."
+            return (tr("M4A files take only numbers as track numbers, like 3 or 3/12.") if key == "tracknumber"
+                    else tr("M4A files take only numbers as disc numbers, like 3 or 3/12."))
     if kind == "MP3" and (key == "date" or key in _ID3_TIMESTAMP_NAMES):
         if not _ID3_TIMESTAMP.match(value):
-            what = "a date" if key == "date" else key
-            return f"MP3 files take {what} only as 2024, 2024-05 or 2024-05-17."
+            if key == "date":
+                return tr("MP3 files take a date only as 2024, 2024-05 or 2024-05-17.")
+            return tr("MP3 files take {tag} only as 2024, 2024-05 or 2024-05-17.", tag=key)
     return ""
-
-
-_SAY = {"tracknumber": "track numbers", "discnumber": "disc numbers"}
 
 
 class TagFile:
@@ -155,7 +156,7 @@ class TagFile:
         try:
             self._save()
         except Exception as exc:  # mutagen raises many unrelated types
-            raise TagError(f"Could not write {self.path.name}: {exc}") from exc
+            raise TagError(tr("Could not write {file}: {reason}", file=self.path.name, reason=exc)) from exc
 
     def _save(self) -> None:
         self.audio.save()
@@ -379,7 +380,7 @@ class Id3Tags(TagFile):
 
         key = self._frames().get(name)
         if key is None:
-            raise TagError(f"{self.path.name} has no tag {name}.")
+            raise TagError(tr("{file} has no tag {tag}.", file=self.path.name, tag=name))
         tags = self._tags()
         frame = tags[key]
         del tags[key]
@@ -543,7 +544,7 @@ class Mp4Tags(TagFile):
 
         key = self._atoms().get(name)
         if key is None:
-            raise TagError(f"{self.path.name} has no tag {name}.")
+            raise TagError(tr("{file} has no tag {tag}.", file=self.path.name, tag=name))
         if key.startswith("----:"):
             values = [MP4FreeForm(v.encode("utf-8"), dataformat=AtomDataType.UTF8) for v in values]
         self._put(self._tags(), key, list(values))

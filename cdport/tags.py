@@ -7,6 +7,7 @@ from pathlib import Path
 
 from . import container, proc
 from .tools import Editor
+from .i18n import tr
 
 AUDIO_EXTENSIONS = {".flac", ".mp3", ".ogg", ".opus", ".m4a", ".wav", ".aiff", ".wv", ".tta"}
 
@@ -51,7 +52,7 @@ def read_tags(path: Path) -> dict[str, str]:
     try:
         import mutagen
     except ImportError as exc:
-        raise TagReadError("the Python package 'mutagen' is not installed") from exc
+        raise TagReadError(tr("the Python package 'mutagen' is not installed")) from exc
     try:
         audio = mutagen.File(path, easy=True)
     except Exception as exc:  # mutagen raises many unrelated types for broken files

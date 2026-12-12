@@ -5,6 +5,7 @@
 // or to any step of the album being worked on.
 import { html, render, useState, useEffect, useRef } from '/static/vendor/preact-htm.js';
 import { Icon } from '/static/icons.js';
+import { tr, trn } from '/static/i18n.js';
 
 async function api(path, body) {
   const options = {};
@@ -17,7 +18,7 @@ async function api(path, body) {
   try {
     response = await fetch('/api' + path, options);
   } catch (err) {
-    throw new Error('cdport is not responding. Is it still running?');
+    throw new Error(tr('cdport is not responding. Is it still running?'));
   }
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(data.error || `${response.status} ${response.statusText}`);
@@ -25,12 +26,14 @@ async function api(path, body) {
 }
 
 // [number, name, icon, the album step it shows and goes to]
-const STEPS = [[0, 'Tools', 'tools', null], [1, 'Disc', 'disc', null], [2, 'Rip', 'down', 'rip'],
-  [3, 'Tags', 'tag', 'tags'], [4, 'Lyrics', 'lyrics', 'lyrics'], [5, 'Finish', 'folder', 'finish']];
+const STEPS = [[0, tr('Tools'), 'tools', null], [1, tr('Disc'), 'disc', null], [2, tr('Rip'), 'down', 'rip'],
+  [3, tr('Tags'), 'tag', 'tags'], [4, tr('Lyrics'), 'lyrics', 'lyrics'], [5, tr('Finish'), 'folder', 'finish']];
 const STEP_ICONS = Object.fromEntries(STEPS.map(([n, , icon]) => [n, icon]));
 const ALBUM_STEP_NUMBERS = { tags: 3, lyrics: 4, finish: 5 };
-// Headings without a number.
-const HEADING_ICONS = { Start: 'home', Cover: 'image' };
+// Headings without a number, by their key (ui.step): their title is translated.
+const HEADING_ICONS = { start: 'home', cover: 'image' };
+// The folder list's places (web.list_folders) by their key.
+const PLACE_ICONS = { home: 'home', library: 'note', rips: 'folder' };
 // The same links ui.py underlines: never ending in sentence punctuation.
 const URL_PATTERN = /(?:https?):\/\/[^\s)\]]*[^\s)\].,;:!?'"]/g;
 
@@ -79,8 +82,8 @@ function Item({ event }) {
     case 'answer':
       return html`<p class="answer"><span class="q">${event.prompt}</span>${event.text}</p>`;
     case 'handoff':
-      return html`<p class="line k-dim">The album opened on ${event.name}'s page:
-        <a href=${event.url}>go there</a> if this tab did not switch.</p>`;
+      return html`<p class="line k-dim">${tr('The album opened on {name}’s page: {link} if this tab did not switch.',
+        { name: event.name, link: html`<a href=${event.url}>${tr('go there')}</a>` })}</p>`;
     default:
       return null;
   }
@@ -101,18 +104,18 @@ function Tool({ event }) {
     stick.current = stillAtEnd(stick.current, own.current, box.scrollTop, box.scrollTop + box.clientHeight, box.scrollHeight);
   };
   const stop = async () => {
-    if (!confirm(`Stop ${event.name}? It finishes its log first, as on Ctrl+C; cdport then asks what to do.`)) return;
+    if (!confirm(tr('Stop {name}? It finishes its log first, as on Ctrl+C; cdport then asks what to do.', { name: event.name }))) return;
     setStopping(true);
     await api('/stop-tool', {}).catch(() => {});
   };
   const status = event.running
-    ? html`<span class="row-wrap"><span class="spinner" aria-hidden="true"></span> running</span>`
-    : event.code === 0 ? html`<span class="status-ok">done</span>`
-      : html`<span class="status-bad">${event.code === null ? 'failed' : `exit code ${event.code}`}</span>`;
+    ? html`<span class="row-wrap"><span class="spinner" aria-hidden="true"></span> ${tr('running')}</span>`
+    : event.code === 0 ? html`<span class="status-ok">${tr('done')}</span>`
+      : html`<span class="status-bad">${event.code === null ? tr('failed') : tr('exit code {code}', { code: event.code })}</span>`;
   return html`<div class="tool">
     <div class="tool-head">
       <b>${event.name}</b><span class="cmd mono">${event.text}</span>${status}
-      ${event.running && html`<button class="btn btn-small" disabled=${stopping} onClick=${stop}><${Icon} name="stop" size=${14} /> ${stopping ? 'Stopping…' : `Stop ${event.name}`}</button>`}
+      ${event.running && html`<button class="btn btn-small" disabled=${stopping} onClick=${stop}><${Icon} name="stop" size=${14} /> ${stopping ? tr('Stopping…') : tr('Stop {name}', { name: event.name })}</button>`}
     </div>
     ${(event.lines.length > 0 || event.partial) && html`<div class="tool-body mono" ref=${body} onScroll=${scrolled}>${event.lines.join('\n')}${event.partial
       ? html`${event.lines.length ? '\n' : ''}<span class="partial">${event.partial}</span>` : ''}</div>`}
@@ -122,7 +125,7 @@ function Tool({ event }) {
 // A cover, or a note where there is none (the Cover Art Archive answers 404).
 function Picture({ src }) {
   const [failed, setFailed] = useState(false);
-  return failed ? html`<span class="no-picture">no cover</span>`
+  return failed ? html`<span class="no-picture">${tr('no cover')}</span>`
     : html`<img src=${src} alt="" loading="lazy" onError=${() => setFailed(true)} />`;
 }
 
@@ -164,9 +167,9 @@ function Chips({ names, onChange, label, id }) {
   };
   return html`<div class="chips">
     ${names.map((name, i) => html`<span class="chip" key=${name}>${name}
-      <button type="button" aria-label=${'Remove ' + name} onClick=${() => onChange(names.filter((_, j) => j !== i))}>×</button></span>`)}
+      <button type="button" aria-label=${tr('Remove {name}', { name })} onClick=${() => onChange(names.filter((_, j) => j !== i))}>×</button></span>`)}
     <label class="sr" for=${id}>${label}</label>
-    <input id=${id} type="text" class="chip-input" placeholder="Add a name, then Enter" onKeyDown=${add} />
+    <input id=${id} type="text" class="chip-input" placeholder=${tr('Add a name, then Enter')} onKeyDown=${add} />
   </div>`;
 }
 
@@ -203,7 +206,7 @@ function TagEditor({ question, onAnswer, onDirty }) {
   }, [edit]);
 
   if (error && !edit) return html`<p class="line k-error"><span class="mark">✗</span>${error}</p>`;
-  if (!edit) return html`<p class="muted">Reading the tags…</p>`;
+  if (!edit) return html`<p class="muted">${tr('Reading the tags…')}</p>`;
 
   const dirty = unsaved;
   const set = (change) => setEdit({ ...edit, ...change });
@@ -238,10 +241,14 @@ function TagEditor({ question, onAnswer, onDirty }) {
     setError('');
     try {
       const result = await api('/tags/save', edit);
-      const parts = [`Saved ${result.changed} track${result.changed === 1 ? '' : 's'}`];
-      if (result.renamed.length) parts.push(`renamed ${result.renamed.length} file${result.renamed.length === 1 ? '' : 's'}`);
-      if (result.folderRenamed) parts.push('renamed the folder');
-      setNote(parts.join(', ') + '.' + (result.kept.length ? ` Kept the names of ${result.kept.length} file(s) cyanrip did not name.` : ''));
+      const parts = [trn('Saved {n} track.', 'Saved {n} tracks.', result.changed)];
+      if (result.renamed.length) parts.push(trn('Renamed {n} file.', 'Renamed {n} files.', result.renamed.length));
+      if (result.folderRenamed) parts.push(tr('Renamed the folder.'));
+      if (result.kept.length) {
+        parts.push(trn('Kept the name of {n} file cyanrip did not name.', 'Kept the names of {n} files cyanrip did not name.',
+          result.kept.length));
+      }
+      setNote(parts.join(' '));
       await load();
       return true;
     } catch (err) {
@@ -269,42 +276,44 @@ function TagEditor({ question, onAnswer, onDirty }) {
   return html`<div class="editor stack">
     <div class="row-wrap cover-row">
       ${loaded.cover
-        ? html`<img class="album-cover" src=${coverOf(loaded.tracks[0].file, loaded.cover)} alt="The album's cover" />`
-        : html`<span class="album-cover no-picture">${coverCount ? 'different covers per track' : 'no cover embedded'}</span>`}
+        ? html`<img class="album-cover" src=${coverOf(loaded.tracks[0].file, loaded.cover)} alt=${tr('The album’s cover')} />`
+        : html`<span class="album-cover no-picture">${coverCount ? tr('different covers per track') : tr('no cover embedded')}</span>`}
       <div class="stack-tight">
-        <span class="muted small">${loaded.cover ? 'The cover embedded in every track.'
-          : coverCount ? `${coverCount} of ${loaded.tracks.length} tracks have a cover; each shows below.` : 'No track has a cover.'}</span>
-        <div><button class="btn btn-small" type="button" disabled=${busy} onClick=${changeCover}><${Icon} name="image" size=${14} /> Change the cover…</button></div>
-        <span class="muted small">Goes back to the cover step${dirty ? ', after saving these changes' : ''}, then returns here.</span>
+        <span class="muted small">${loaded.cover ? tr('The cover embedded in every track.')
+          : coverCount ? trn('{n} of {total} tracks has a cover; it shows below.', '{n} of {total} tracks have a cover; each shows below.',
+            coverCount, { total: loaded.tracks.length }) : tr('No track has a cover.')}</span>
+        <div><button class="btn btn-small" type="button" disabled=${busy} onClick=${changeCover}><${Icon} name="image" size=${14} /> ${tr('Change the cover…')}</button></div>
+        <span class="muted small">${dirty ? tr('Goes back to the cover step, after saving these changes, then returns here.')
+          : tr('Goes back to the cover step, then returns here.')}</span>
       </div>
     </div>
     <div class="grid">
-      <label>Album<input type="text" value=${edit.album} onInput=${(e) => set({ album: e.target.value })} /></label>
-      <label>Album artist (credit)<input type="text" value=${edit.albumArtist} onInput=${(e) => set({ albumArtist: e.target.value })} /></label>
-      <label>Date<input type="text" value=${edit.date} onInput=${(e) => set({ date: e.target.value })} /></label>
-      <label>Genre<input type="text" value=${edit.genre} onInput=${(e) => set({ genre: e.target.value })} /></label>
+      <label>${tr('Album')}<input type="text" value=${edit.album} onInput=${(e) => set({ album: e.target.value })} /></label>
+      <label>${tr('Album artist (credit)')}<input type="text" value=${edit.albumArtist} onInput=${(e) => set({ albumArtist: e.target.value })} /></label>
+      <label>${tr('Date')}<input type="text" value=${edit.date} onInput=${(e) => set({ date: e.target.value })} /></label>
+      <label>${tr('Genre')}<input type="text" value=${edit.genre} onInput=${(e) => set({ genre: e.target.value })} /></label>
     </div>
     <div class="stack-tight">
-      <span class="small"><b>Album artists</b> <span class="muted">(single names, ALBUMARTISTS; optional)</span></span>
+      <span class="small"><b>${tr('Album artists')}</b> <span class="muted">${tr('(single names, ALBUMARTISTS; optional)')}</span></span>
       <div class="row-wrap">
-        <${Chips} id="album-artists" label="Add an album artist" names=${edit.albumArtists} onChange=${(names) => set({ albumArtists: names })} />
+        <${Chips} id="album-artists" label=${tr('Add an album artist')} names=${edit.albumArtists} onChange=${(names) => set({ albumArtists: names })} />
         ${!edit.albumArtists.length && edit.albumArtist && html`<button class="btn btn-small" type="button"
-          onClick=${() => set({ albumArtists: split(edit.albumArtist) })}>Split from the credit</button>`}
+          onClick=${() => set({ albumArtists: split(edit.albumArtist) })}>${tr('Split from the credit')}</button>`}
       </div>
     </div>
-    <${OtherTags} id="album" title="More tags of the album" note="the same in every track"
+    <${OtherTags} id="album" title=${tr('More tags of the album')} note=${tr('the same in every track')}
       tags=${edit.other} onChange=${(other) => set({ other })} />
-    ${edit.differing.length > 0 && html`<p class="line k-warn"><span class="mark">!</span>The tracks differ in ${edit.differing.join(', ')}; saving gives every track the values above.</p>`}
-    ${plan && plan.folderName && html`<p class="line k-dim">The folder will be renamed to <b class="mono">${plan.folderName}</b>.</p>`}
+    ${edit.differing.length > 0 && html`<p class="line k-warn"><span class="mark">!</span>${tr('The tracks differ in {tags}; saving gives every track the values above.', { tags: edit.differing.join(', ') })}</p>`}
+    ${plan && plan.folderName && html`<p class="line k-dim">${tr('The folder will be renamed to {name}.', { name: html`<b class="mono">${plan.folderName}</b>` })}</p>`}
 
     <div class="row-wrap">
-      <span class="label">All tracks</span>
-      <button class="btn btn-small" type="button" disabled=${!featCount} onClick=${moveFeat}>Move “feat.” from titles to artists${featCount ? ` (${featCount})` : ''}</button>
-      <label class="sr" for="find">Find in titles</label>
-      <input id="find" type="text" class="short" placeholder="Find in titles" value=${find} onInput=${(e) => setFind(e.target.value)} />
-      <label class="sr" for="repl">Replace with</label>
-      <input id="repl" type="text" class="short" placeholder="Replace with" value=${replace} onInput=${(e) => setReplace(e.target.value)} />
-      <button class="btn btn-small" type="button" disabled=${!findCount} onClick=${replaceAll}>Replace${findCount ? ` in ${findCount}` : ''}</button>
+      <span class="label">${tr('All tracks')}</span>
+      <button class="btn btn-small" type="button" disabled=${!featCount} onClick=${moveFeat}>${tr('Move “feat.” from titles to artists')}${featCount ? ` (${featCount})` : ''}</button>
+      <label class="sr" for="find">${tr('Find in titles')}</label>
+      <input id="find" type="text" class="short" placeholder=${tr('Find in titles')} value=${find} onInput=${(e) => setFind(e.target.value)} />
+      <label class="sr" for="repl">${tr('Replace with')}</label>
+      <input id="repl" type="text" class="short" placeholder=${tr('Replace with')} value=${replace} onInput=${(e) => setReplace(e.target.value)} />
+      <button class="btn btn-small" type="button" disabled=${!findCount} onClick=${replaceAll}>${findCount ? tr('Replace in {count}', { count: findCount }) : tr('Replace')}</button>
     </div>
 
     <div class="tracks">
@@ -318,37 +327,38 @@ function TagEditor({ question, onAnswer, onDirty }) {
           </div>
           <div class="stack-tight">
             <div class="row-wrap numbers">
-              <label>Disc <input type="text" class="number" value=${t.disc} onInput=${(e) => setTrack(i, { disc: e.target.value })} /></label>
-              <label>Track <input type="text" class="number" value=${t.track} onInput=${(e) => setTrack(i, { track: e.target.value })} /></label>
-              ${old.hasLyrics && html`<span class="muted small">has lyrics (lyrembed edits them)</span>`}
+              <label>${tr('Disc')} <input type="text" class="number" value=${t.disc} onInput=${(e) => setTrack(i, { disc: e.target.value })} /></label>
+              <label>${tr('Track')} <input type="text" class="number" value=${t.track} onInput=${(e) => setTrack(i, { track: e.target.value })} /></label>
+              ${old.hasLyrics && html`<span class="muted small">${tr('has lyrics (lyrembed edits them)')}</span>`}
             </div>
-            <label class="sr" for=${'title' + i}>Title of track ${i + 1}</label>
+            <label class="sr" for=${'title' + i}>${tr('Title of track {n}', { n: i + 1 })}</label>
             <input id=${'title' + i} type="text" class=${t.title.trim() ? '' : 'missing'} value=${t.title} onInput=${(e) => setTrack(i, { title: e.target.value })} />
-            <label class="sr" for=${'artist' + i}>Artist of track ${i + 1}</label>
-            <input id=${'artist' + i} type="text" class=${t.artist.trim() ? '' : 'missing'} value=${t.artist} placeholder="Artist (credit)"
+            <label class="sr" for=${'artist' + i}>${tr('Artist of track {n}', { n: i + 1 })}</label>
+            <input id=${'artist' + i} type="text" class=${t.artist.trim() ? '' : 'missing'} value=${t.artist} placeholder=${tr('Artist (credit)')}
               onInput=${(e) => setTrack(i, { artist: e.target.value })} />
             <div class="row-wrap">
-              <${Chips} id=${'artists' + i} label=${'Add an artist to track ' + (i + 1)} names=${t.artists} onChange=${(names) => setTrack(i, { artists: names })} />
+              <${Chips} id=${'artists' + i} label=${tr('Add an artist to track {n}', { n: i + 1 })} names=${t.artists} onChange=${(names) => setTrack(i, { artists: names })} />
               ${!t.artists.length && split(t.artist).length > 1 && html`<button class="btn btn-small" type="button"
-                onClick=${() => setTrack(i, { artists: split(t.artist) })}>Split: ${split(t.artist).join(' · ')}</button>`}
+                onClick=${() => setTrack(i, { artists: split(t.artist) })}>${tr('Split: {names}', { names: split(t.artist).join(' · ') })}</button>`}
             </div>
             <span class="mono small ${p && p.newFile ? '' : 'muted'}">${p && p.newFile
-              ? html`<s class="muted">${old.file}</s> → ${p.newFile}` : t.file}${p && p.kept ? html` <span class="muted">(kept: ${p.kept})</span>` : ''}</span>
-            <${OtherTags} id=${'track' + i} title="More tags of this track" note="" tags=${t.other}
+              ? html`<s class="muted">${old.file}</s> → ${p.newFile}` : t.file}${p && p.kept ? html` <span class="muted">${tr('(kept: {reason})', { reason: p.kept })}</span>` : ''}</span>
+            <${OtherTags} id=${'track' + i} title=${tr('More tags of this track')} note="" tags=${t.other}
               onChange=${(other) => setTrack(i, { other })} />
           </div>
         </div>`;
       })}
     </div>
-    ${loaded.others > 0 && html`<p class="line k-dim">${loaded.others} file(s) in other formats are not edited here (only FLAC, MP3, Ogg, Opus and M4A).</p>`}
+    ${loaded.others > 0 && html`<p class="line k-dim">${trn('{n} file in another format is not edited here (only FLAC, MP3, Ogg, Opus and M4A).',
+      '{n} files in other formats are not edited here (only FLAC, MP3, Ogg, Opus and M4A).', loaded.others)}</p>`}
     ${plan && plan.problem && html`<p class="line k-warn"><span class="mark">!</span>${plan.problem}</p>`}
     ${error && html`<p class="line k-error"><span class="mark">✗</span>${error}</p>`}
     ${note && !dirty && html`<p class="line k-success"><span class="mark">✓</span>${note}</p>`}
     <div class="row-wrap">
-      <button class="btn" type="button" disabled=${!dirty || busy} onClick=${() => setEdit(JSON.parse(JSON.stringify(loaded)))}><${Icon} name="undo" /> Undo changes</button>
-      <button class="btn" type="button" disabled=${!dirty || busy || (plan && plan.problem)} onClick=${save}><${Icon} name="save" /> Save</button>
+      <button class="btn" type="button" disabled=${!dirty || busy} onClick=${() => setEdit(JSON.parse(JSON.stringify(loaded)))}><${Icon} name="undo" /> ${tr('Undo changes')}</button>
+      <button class="btn" type="button" disabled=${!dirty || busy || (plan && plan.problem)} onClick=${save}><${Icon} name="save" /> ${tr('Save')}</button>
       <button class="btn btn-primary" type="button" disabled=${busy || (dirty && plan && plan.problem)} onClick=${done}>
-        <${Icon} name=${dirty ? 'save' : 'right'} /> ${dirty ? 'Save and continue' : 'Continue'}</button>
+        <${Icon} name=${dirty ? 'save' : 'right'} /> ${dirty ? tr('Save and continue') : tr('Continue')}</button>
     </div>
   </div>`;
 }
@@ -365,21 +375,21 @@ function FolderPicker({ path, onPath, onPick, disabled }) {
   if (!listing) return error ? html`<p class="line k-warn"><span class="mark">!</span>${error}</p>` : null;
   return html`<div class="stack-tight picker">
     <div class="row-wrap">
-      <button class="btn btn-small" type="button" disabled=${!listing.parent} onClick=${() => load(listing.parent)}><${Icon} name="up" size=${14} /> Up</button>
+      <button class="btn btn-small" type="button" disabled=${!listing.parent} onClick=${() => load(listing.parent)}><${Icon} name="up" size=${14} /> ${tr('Up')}</button>
       ${listing.places.map((p) => html`<button class="btn btn-small" type="button" key=${p.path} onClick=${() => load(p.path)}>
-        <${Icon} name=${p.name === 'Home' ? 'home' : p.name === 'Library' ? 'note' : 'folder'} size=${14} /> ${p.name}</button>`)}
+        <${Icon} name=${PLACE_ICONS[p.key] || 'folder'} size=${14} /> ${p.name}</button>`)}
       <span class="muted small">${listing.audioFiles
-        ? `${listing.audioFiles} audio file${listing.audioFiles === 1 ? '' : 's'} in this folder`
-        : 'No audio files directly in this folder'}</span>
+        ? trn('{n} audio file in this folder', '{n} audio files in this folder', listing.audioFiles)
+        : tr('No audio files directly in this folder')}</span>
     </div>
     ${error && html`<p class="line k-warn"><span class="mark">!</span>${error}</p>`}
     <div class="folders">
       ${listing.dirs.map((d) => html`<button class="list-row" type="button" key=${d.path} onClick=${() => load(d.path)}
         onDblClick=${() => onPick(d.path)} disabled=${disabled}><${Icon} name="folder" /> ${d.name}</button>`)}
-      ${!listing.dirs.length && html`<p class="muted small pad-row">No subfolders.</p>`}
-      ${listing.truncated && html`<p class="muted small pad-row">Only the first 500 folders are listed.</p>`}
+      ${!listing.dirs.length && html`<p class="muted small pad-row">${tr('No subfolders.')}</p>`}
+      ${listing.truncated && html`<p class="muted small pad-row">${tr('Only the first {count} folders are listed.', { count: 500 })}</p>`}
     </div>
-    <span class="muted small">Click a folder to look inside, double-click to take it.</span>
+    <span class="muted small">${tr('Click a folder to look inside, double-click to take it.')}</span>
   </div>`;
 }
 
@@ -404,8 +414,10 @@ function Question({ question, onAnswer, onDirty }) {
       if (hit) { e.preventDefault(); answer(hit[0]); return; }
       if (e.key === 'Enter' && question.default && !control) { e.preventDefault(); answer(question.default); }
     } else if (question.kind === 'confirm' && !typing) {
-      if (e.key === 'y') answer(true);
-      else if (e.key === 'n') answer(false);
+      // y and n, and the language's own keys (tr('Y/n') is "J/n" in German).
+      const [yes, no] = tr('Y/n').toLowerCase().split('/');
+      if (e.key === 'y' || e.key === yes) answer(true);
+      else if (e.key === 'n' || e.key === no) answer(false);
       else if (e.key === 'Enter' && !control) { e.preventDefault(); answer(question.default); }
     } else if (question.kind === 'wait' && e.key === 'Enter' && !typing && !control) {
       e.preventDefault();
@@ -448,21 +460,21 @@ function Question({ question, onAnswer, onDirty }) {
     })}</div>`;
   } else if (question.kind === 'confirm') {
     body = html`<div class="row-wrap">
-      <button class=${'btn' + (question.default ? ' btn-primary' : '')} disabled=${sending} onClick=${() => answer(true)}><${Icon} name="check" /> Yes</button>
-      <button class=${'btn' + (!question.default ? ' btn-primary' : '')} disabled=${sending} onClick=${() => answer(false)}><${Icon} name="x" /> No</button>
+      <button class=${'btn' + (question.default ? ' btn-primary' : '')} disabled=${sending} onClick=${() => answer(true)}><${Icon} name="check" /> ${tr('Yes')}</button>
+      <button class=${'btn' + (!question.default ? ' btn-primary' : '')} disabled=${sending} onClick=${() => answer(false)}><${Icon} name="x" /> ${tr('No')}</button>
     </div>`;
   } else if (question.kind === 'wait') {
-    body = html`<div class="row-wrap"><button class="btn btn-primary" disabled=${sending} onClick=${() => answer(null)}><${Icon} name="check" /> Done</button></div>`;
+    body = html`<div class="row-wrap"><button class="btn btn-primary" disabled=${sending} onClick=${() => answer(null)}><${Icon} name="check" /> ${tr('Done')}</button></div>`;
   } else {
     body = html`<form class="row-wrap" onSubmit=${(e) => { e.preventDefault(); answer(text); }}>
       <label class="sr" for="answer">${question.prompt}</label>
       <input id="answer" type="text" class=${question.kind === 'ask_path' && !question.plain ? 'mono' : ''} value=${text} autofocus
         placeholder=${question.default || ''} onInput=${(e) => setText(e.target.value)} />
-      <button class="btn btn-primary" type="submit" disabled=${sending}><${Icon} name="check" /> ${question.folders ? 'Take this folder' : 'OK'}</button>
-      ${question.folders && html`<button class="btn" type="button" disabled=${sending} onClick=${() => answer('')}>Back</button>`}
+      <button class="btn btn-primary" type="submit" disabled=${sending}><${Icon} name="check" /> ${question.folders ? tr('Take this folder') : tr('OK')}</button>
+      ${question.folders && html`<button class="btn" type="button" disabled=${sending} onClick=${() => answer('')}>${tr('Back')}</button>`}
     </form>
     ${question.folders && html`<${FolderPicker} path=${text} onPath=${setText} onPick=${answer} disabled=${sending} />`}
-    ${question.kind === 'ask' && question.default && html`<span class="muted small">Empty: ${question.default}</span>`}`;
+    ${question.kind === 'ask' && question.default && html`<span class="muted small">${tr('Empty: {value}', { value: question.default })}</span>`}`;
   }
   return html`<section class=${'question' + (question.kind === 'tag_editor' || question.folders ? ' wide' : '')} aria-live="polite">
     <h2><${Linked} text=${question.prompt} /></h2>
@@ -587,11 +599,11 @@ function App() {
   // Somewhere else instead of the open question: the flow goes there.
   const canGo = (target) => targets.includes(target) && !toolRunning && finished === null && !restarting;
   const goto = async (target) => {
-    if (editorDirty.current && !confirm('The tag editor has unsaved changes. Leave without saving them?')) return;
+    if (editorDirty.current && !confirm(tr('The tag editor has unsaved changes. Leave without saving them?'))) return;
     try { await api('/goto', { target }); } catch (err) { setError(err.message); }
   };
   const quit = async () => {
-    if (!confirm('Stop cdport here? Finished steps are saved; start it again to continue.')) return;
+    if (!confirm(tr('Stop cdport here? Finished steps are saved; start it again to continue.'))) return;
     try { await api('/quit', {}); } catch (err) { setError(err.message); }
   };
   const close = async () => {
@@ -633,7 +645,7 @@ function App() {
     <header class="topbar">
       <div><span class="brand"><img src="/static/logo.svg" alt="" width="28" height="28" /><span class="brand-name">cdport</span></span></div>
       ${editingOnly ? html`<div class="steps"><span class="step now"><span class="step-go"><span class="dot"><${Icon} name="tag" size=${14} /></span>
-        <span class="step-name">Tag editor</span></span></span></div>` : html`<ol class="steps" aria-label="Workflow">
+        <span class="step-name">${tr('Tag editor')}</span></span></span></div>` : html`<ol class="steps" aria-label=${tr('Workflow')}>
         ${STEPS.map(([n, name, icon, step]) => {
           const state = stepState(n, step);
           const target = step && step !== 'rip' && canGo(step) ? step : null;
@@ -641,16 +653,17 @@ function App() {
             <span class="step-name">${name}</span>`;
           return html`<li class=${'step ' + state} key=${n}>${target
             ? html`<button class="step-go" type="button" aria-current=${state === 'now' ? 'step' : null}
-                title=${`Go to ${name}` + (state === 'done' ? ' (done; again)' : state === 'skipped' ? ' (skipped)' : '')}
+                title=${state === 'done' ? tr('Go to {step} (done; again)', { step: name })
+                  : state === 'skipped' ? tr('Go to {step} (skipped)', { step: name }) : tr('Go to {step}', { step: name })}
                 onClick=${() => goto(target)}>${inner}</button>`
             : html`<span class="step-go" aria-current=${state === 'now' ? 'step' : null}>${inner}</span>`}</li>`;
         })}
       </ol>`}
       <div class="topbar-end">
-        ${canGo('start') && html`<button class="btn btn-flat" title="Back to the start: another disc or album (what is done stays done)"
-          onClick=${() => goto('start')}><${Icon} name="home" /><span class="btn-text">Start</span></button>`}
-        ${finished === null && html`<button class="btn btn-flat" disabled=${toolRunning} title=${toolRunning ? 'A tool is running: stop it first' : 'Stop cdport'}
-          onClick=${quit}><${Icon} name="stop" /><span class="btn-text">Stop cdport</span></button>`}
+        ${canGo('start') && html`<button class="btn btn-flat" title=${tr('Back to the start: another disc or album (what is done stays done)')}
+          onClick=${() => goto('start')}><${Icon} name="home" /><span class="btn-text">${tr('Start')}</span></button>`}
+        ${finished === null && html`<button class="btn btn-flat" disabled=${toolRunning} title=${toolRunning ? tr('A tool is running: stop it first') : tr('Stop cdport')}
+          onClick=${quit}><${Icon} name="stop" /><span class="btn-text">${tr('Stop cdport')}</span></button>`}
       </div>
     </header>
     ${album && finished === null && html`<div class="album-bar">
@@ -661,32 +674,33 @@ function App() {
         <span class="mono small muted album-path">${album.path}</span>
       </div>
       ${targets.includes('cover') && html`<button class="btn btn-small" type="button" disabled=${!canGo('cover')}
-        onClick=${() => goto('cover')}><${Icon} name="image" size=${14} /> Cover…</button>`}
+        onClick=${() => goto('cover')}><${Icon} name="image" size=${14} /> ${tr('Cover…')}</button>`}
     </div>`}
     <main>
       ${sections.map((s, i) => html`<section class=${'section' + (i < sections.length - 1 ? ' old' : '')} key=${i}>
-        ${s.step && html`<h2><span class="dot"><${Icon} name=${STEP_ICONS[s.step.number] || HEADING_ICONS[s.step.text] || 'flag'} size=${14} /></span>${s.step.text}</h2>`}
+        ${s.step && html`<h2><span class="dot"><${Icon} name=${STEP_ICONS[s.step.number] || HEADING_ICONS[s.step.key] || 'flag'} size=${14} /></span>${s.step.text}</h2>`}
         ${s.items.map((e) => html`<${Item} key=${e.id} event=${e} />`)}
       </section>`)}
       ${question && html`<${Question} key=${question.id} question=${question} onAnswer=${answer}
         onDirty=${(dirty) => { editorDirty.current = dirty; }} />`}
       ${restarting && !restartLost && html`<p class="note note-info row-wrap"><span class="spinner" aria-hidden="true"></span>
-        Starting the new cdport… this page reloads once it answers.</p>`}
-      ${restartLost && html`<p class="note note-error">The new cdport did not answer on this address. Start cdport
-        again (in a terminal or from the app menu); it opens a new page.</p>`}
+        ${tr('Starting the new cdport… this page reloads once it answers.')}</p>`}
+      ${restartLost && html`<p class="note note-error">${tr('The new cdport did not answer on this address. Start cdport '
+        + 'again (in a terminal or from the app menu); it opens a new page.')}</p>`}
       ${finished !== null && !question && html`<section class="section finished status">
         <img class="status-icon" src="/static/icon.svg" alt="" />
-        <h1>${finished === 0 ? 'cdport has finished' : finished === 130 ? 'cdport was stopped' : `cdport ended with exit code ${finished}`}</h1>
-        <p class="muted">${finished === 0 ? 'Everything above is done.' : 'Finished steps are saved; start cdport again to continue.'}</p>
-        <div class="row-wrap"><button class="btn btn-primary" onClick=${close}><${Icon} name="check" /> ${back ? `Done – back to ${back.name}` : 'Close'}</button></div>
+        <h1>${finished === 0 ? tr('cdport has finished') : finished === 130 ? tr('cdport was stopped')
+          : tr('cdport ended with exit code {code}', { code: finished })}</h1>
+        <p class="muted">${finished === 0 ? tr('Everything above is done.') : tr('Finished steps are saved; start cdport again to continue.')}</p>
+        <div class="row-wrap"><button class="btn btn-primary" onClick=${close}><${Icon} name="check" /> ${back ? tr('Done – back to {name}', { name: back.name }) : tr('Close')}</button></div>
       </section>`}
       <div ref=${end}></div>
     </main>
     ${error && html`<div class="toasts"><div class="toast toast-error" role="alert"><span>${error}</span></div></div>`}
     ${closed && html`<div class="overlay"><div class="card status">
       <img class="status-icon" src="/static/icon.svg" alt="" />
-      <h1>cdport has ended</h1>
-      <p class="muted">You can close this tab.</p>
+      <h1>${tr('cdport has ended')}</h1>
+      <p class="muted">${tr('You can close this tab.')}</p>
     </div></div>`}
   `;
 }
@@ -695,7 +709,7 @@ function App() {
 // cover was embedded or changed (covertool.offer says so): not at every
 // revision.
 function coverRev(events) {
-  return events.filter((e) => e && e.kind === 'success' && e.text.startsWith('Cover ')).length;
+  return events.filter((e) => e && e.kind === 'success' && e.topic === 'cover').length;
 }
 
 render(html`<${App} />`, document.getElementById('app'));

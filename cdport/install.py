@@ -19,6 +19,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from . import config, container, proc, tools, ui
+from .i18n import mark, tr
 
 REPO_URL = "https://github.com/cyanreg/cyanrip.git"
 DEFAULT_SOURCE_DIR = "~/.local/src/cyanrip"
@@ -37,8 +38,8 @@ REQUIRED_LIBS = [
 ]
 # What cyanrip says it does without them.
 OPTIONAL_LIBS = [
-    ("libqrencode", "4.0", "show MusicBrainz links as QR codes"),
-    ("libchromaprint", "1.4", "fingerprint tracks for AcoustID"),
+    ("libqrencode", "4.0", mark("show MusicBrainz links as QR codes")),
+    ("libchromaprint", "1.4", mark("fingerprint tracks for AcoustID")),
 ]
 BUILD_TOOLS = ["git", "pkg-config", "meson", "ninja", "cc"]
 
@@ -70,7 +71,7 @@ SUSE_TOOLS = {"git": "git", "pkg-config": "pkgconf-pkg-config", "meson": "meson"
 _MIN_VERSIONS = {name: version for name, version, *_ in REQUIRED_LIBS + OPTIONAL_LIBS}
 
 
-IMAGE_BASED = ("cyanrip can't be built on an image-based system such as Fedora Silverblue or Bluefin: "
+IMAGE_BASED = mark("cyanrip can't be built on an image-based system such as Fedora Silverblue or Bluefin: "
                "install cdport in a toolbox and start it there, as its app menu entry made there does "
                "(see cdport's README)")
 
@@ -98,17 +99,17 @@ def choose_route(os_release: dict[str, str] | None = None, platform: str | None 
     platform = platform or sys.platform
     if platform == "win32":
         if channel == "master":
-            return Route("download", "No cyanrip.exe of master is published; build it yourself or "
-                                     "set \"channel\": \"release\"")
-        return Route("download", "Download the latest cyanrip.exe from "
-                                 "https://github.com/cyanreg/cyanrip/releases (automatic download comes later)")
+            return Route("download", tr("No cyanrip.exe of master is published; build it yourself or "
+                                        "set \"channel\": \"release\""))
+        return Route("download", tr("Download the latest cyanrip.exe from {link} (automatic download comes later)",
+                                    link="https://github.com/cyanreg/cyanrip/releases"))
     if platform.startswith("linux") and container.image_based_host():
-        return Route("elsewhere", IMAGE_BASED)
+        return Route("elsewhere", tr(IMAGE_BASED))
     if channel == "master":
         # Packages are releases; master only comes from source.
-        return Route("source", "master is built from source into ~/.local")
+        return Route("source", tr("master is built from source into ~/.local"))
     if platform.startswith("freebsd"):
-        return Route("package", "FreeBSD package", _sudo(["pkg", "install", "cyanrip"]))
+        return Route("package", tr("FreeBSD package"), _sudo(["pkg", "install", "cyanrip"]))
     if os_release is None:
         os_release = tools.read_os_release()
     packages = {
@@ -121,13 +122,13 @@ def choose_route(os_release: dict[str, str] | None = None, platform: str | None 
     }
     for distro_id in _distro_ids(os_release):
         if distro_id in packages:
-            return Route("package", "distribution package", packages[distro_id])
+            return Route("package", tr("distribution package"), packages[distro_id])
         if distro_id == "arch":
             # AUR only; the helpers ask for sudo themselves.
             for helper in ("yay", "paru"):
                 if which(helper):
-                    return Route("package", "AUR package", [helper, "-S", "cyanrip"])
-    return Route("source", "no package for this system: build from source into ~/.local")
+                    return Route("package", tr("AUR package"), [helper, "-S", "cyanrip"])
+    return Route("source", tr("no package for this system: build from source into ~/.local"))
 
 
 def route_hint(route: Route) -> str:
@@ -204,14 +205,14 @@ def run_package_manager(cmd: list[str], what: str) -> bool:
     says when it has finished. The caller checks what it installed.
     """
     if ui.in_terminal():
-        if not ui.confirm("Run this command?", default=True):
+        if not ui.confirm(tr("Run this command?"), default=True):
             return False
         if proc.run(cmd) != 0:
-            ui.error(f"{what} failed.")
+            ui.error(tr("{what} failed.", what=what))
             return False
         return True
-    ui.info("Run it in a terminal: it asks for your password and a yes, which this page cannot pass on.")
-    return ui.confirm("Has it finished?", default=True)
+    ui.info(tr("Run it in a terminal: it asks for your password and a yes, which this page cannot pass on."))
+    return ui.confirm(tr("Has it finished?"), default=True)
 
 
 def install_dependencies(os_release: dict[str, str]) -> bool:
@@ -226,33 +227,33 @@ def install_dependencies(os_release: dict[str, str]) -> bool:
     if dependency_command(os_release, []):
         wanted = tools_missing + libs_missing
         if optional_missing:
-            ui.info("Optional for cyanrip:")
+            ui.info(tr("Optional for cyanrip:"))
             for name, _, purpose in optional_missing:
-                ui.info(f"  {name}: {purpose}")
-            if ui.confirm("Install the optional libraries too?", default=False):
+                ui.info(f"  {name}: {tr(purpose)}")
+            if ui.confirm(tr("Install the optional libraries too?"), default=False):
                 wanted += [name for name, *_ in optional_missing]
         found = dependency_command(os_release, wanted) if wanted else None
         if found:
             manager, cmd = found
-            ui.info("Build dependencies to install:")
+            ui.info(tr("Build dependencies to install:"))
             ui.info(f"  {proc.format_command(cmd)}")
-            ui.dim(f"{manager} lists what it will install before it changes anything.")
-            if not run_package_manager(cmd, "Installing the build dependencies"):
+            ui.dim(tr("{manager} lists what it will install before it changes anything.", manager=manager))
+            if not run_package_manager(cmd, tr("Installing the build dependencies")):
                 return False
     else:
-        ui.warn("Install these with your package manager first:")
+        ui.warn(tr("Install these with your package manager first:"))
         for name in tools_missing:
-            ui.warn(f"  program {name}")
+            ui.warn("  " + tr("program {name}", name=name))
         for name in libs_missing:
-            ui.warn(f"  development files for {name} (pkg-config name)")
+            ui.warn("  " + tr("development files for {name} (pkg-config name)", name=name))
         for name, _, purpose in optional_missing:
-            ui.dim(f"  optional: {name} - {purpose}")
+            ui.dim("  " + tr("optional: {name} - {purpose}", name=name, purpose=tr(purpose)))
         if tools_missing or libs_missing:
-            ui.wait_for_enter("Press Enter when they are installed")
+            ui.wait_for_enter(tr("Press Enter when they are installed"))
 
     still_tools, still_libs = missing_tools(), missing_libs(REQUIRED_LIBS)
     if still_tools or still_libs:
-        ui.error("Still missing: " + ", ".join(still_tools + still_libs))
+        ui.error(tr("Still missing: {names}", names=", ".join(still_tools + still_libs)))
         return False
     return True
 
@@ -263,21 +264,21 @@ def check_source_dir(path: Path) -> str:
     if not path.exists() or (path.is_dir() and not any(path.iterdir())):
         return "clone"
     if not path.is_dir():
-        return f"{path} is a file"
+        return tr("{path} is a file", path=path)
     if not (path / ".git").exists():
-        return f"{path} is not empty and not a git checkout"
+        return tr("{path} is not empty and not a git checkout", path=path)
     result = proc.capture(["git", "-C", str(path), "remote", "get-url", "origin"])
     if result is None or result.returncode != 0 or "cyanrip" not in result.stdout:
-        return f"{path} is a git checkout of something other than cyanrip"
+        return tr("{path} is a git checkout of something other than cyanrip", path=path)
     return "update"
 
 
 def check_build_dir(build: Path, source: Path) -> str | None:
     """None when meson can use the folder, else what is wrong with it."""
     if build.resolve() == source.resolve():
-        return "the build folder must differ from the source folder"
+        return tr("the build folder must differ from the source folder")
     if build.exists() and not build.is_dir():
-        return f"{build} is a file"
+        return tr("{path} is a file", path=build)
     if build.is_dir() and any(build.iterdir()) and not (build / "meson-private").is_dir():
         return f"{build} is not empty and not a meson build folder"
     return None
@@ -297,11 +298,11 @@ def ask_dirs(cfg: dict[str, Any]) -> tuple[Path, str, Path] | None:
     Returns (source, "clone" or "update", build), or None when the user
     clears a line to cancel.
     """
-    ui.info("Where should cyanrip be cloned and built? Both folders stay for updates and rebuilds.")
-    ui.dim("Edit the suggestion or press Enter to accept it; clear the line to cancel.")
+    ui.info(tr("Where should cyanrip be cloned and built? Both folders stay for updates and rebuilds."))
+    ui.dim(tr("Edit the suggestion or press Enter to accept it; clear the line to cancel."))
     prefill = ui.tilde(config.expand(cfg["cyanrip_source_dir"] or DEFAULT_SOURCE_DIR))
     while True:
-        source_text = ui.ask_path("Source folder (git clone)", prefill)
+        source_text = ui.ask_path(tr("Source folder (git clone)"), prefill)
         if not source_text:
             return None
         source = config.expand(source_text)
@@ -312,7 +313,7 @@ def ask_dirs(cfg: dict[str, Any]) -> tuple[Path, str, Path] | None:
         prefill = source_text
     prefill = _build_prefill(cfg, source, source_text)
     while True:
-        build_text = ui.ask_path("Build folder (meson)", prefill)
+        build_text = ui.ask_path(tr("Build folder (meson)"), prefill)
         if not build_text:
             return None
         build = config.expand(build_text)
@@ -354,12 +355,12 @@ def build_from_source(cfg: dict[str, Any], config_path: Path, os_release: dict[s
         try:
             tag = remote_info(max_age=0).latest_tag
         except UpdateCheckError as exc:
-            ui.error(f"Cannot find the latest cyanrip release: {exc}")
+            ui.error(tr("Cannot find the latest cyanrip release: {reason}", reason=exc))
             return None
         if tag is None:
-            ui.error("cyanrip's repository has no release tags.")
+            ui.error(tr("cyanrip's repository has no release tags."))
             return None
-    ui.info(f"cdport can build cyanrip {tag or MASTER_BRANCH} from source into ~/.local.")
+    ui.info(tr("cdport can build cyanrip {version} from source into ~/.local.", version=tag or MASTER_BRANCH))
     if not install_dependencies(os_release):
         return None
     chosen = ask_dirs(cfg)
@@ -367,10 +368,10 @@ def build_from_source(cfg: dict[str, Any], config_path: Path, os_release: dict[s
         return None
     source, state, build = chosen
     commands = build_commands(source, state, build, tag)
-    ui.info("Commands to run:")
+    ui.info(tr("Commands to run:"))
     for cmd, cwd in commands:
-        ui.info(f"  {proc.format_command(cmd)}" + (f"   (in {cwd})" if cwd else ""))
-    if not ui.confirm("Run them?", default=True):
+        ui.info(f"  {proc.format_command(cmd)}" + ("   " + tr("(in {folder})", folder=cwd) if cwd else ""))
+    if not ui.confirm(tr("Run them?"), default=True):
         return None
     if state == "clone":
         source.parent.mkdir(parents=True, exist_ok=True)
@@ -379,44 +380,44 @@ def build_from_source(cfg: dict[str, Any], config_path: Path, os_release: dict[s
         code = proc.run_shown(cmd, cwd=cwd)
         ui.tool_end(Path(cmd[0]).name, code)
         if code != 0:
-            ui.error(f"Failed (exit code {code}): {proc.format_command(cmd)}\n"
-                     f"The source stays in {source}; fix the problem and install again.")
+            ui.error(tr("Failed (exit code {code}): {command}", code=code, command=proc.format_command(cmd)) + "\n"
+                     + tr("The source stays in {folder}; fix the problem and install again.", folder=source))
             if tag and cmd[0] == "meson":
                 # Seen 2026-10-11: v0.9.3.1 does not compile against FFmpeg 9.
-                ui.warn("Releases can lag behind new FFmpeg versions. To build master instead, set "
-                        f"\"cyanrip\": {{\"channel\": \"master\"}} in {config_path}")
+                ui.warn(tr("Releases can lag behind new FFmpeg versions. To build master instead, set {setting} in {file}",
+                           setting='"cyanrip": {"channel": "master"}', file=config_path))
             return None
 
     folders = {"cyanrip_source_dir": ui.tilde(source), "cyanrip_build_dir": ui.tilde(build)}
     cfg.update(folders)
     try:
         config.remember(config_path, folders)
-        ui.dim(f"Source and build folder saved in {config_path}")
+        ui.dim(tr("Source and build folder saved in {file}", file=config_path))
     except (OSError, ValueError) as exc:
-        ui.warn(f"Could not save the folders in {config_path}: {exc}")
+        ui.warn(tr("Could not save the folders in {file}: {reason}", file=config_path, reason=exc))
     return _found_after_install(cfg)
 
 
 def _found_after_install(cfg: dict[str, Any]) -> str | None:
     found = tools.find_cyanrip(cfg)
     if not found:
-        ui.error("The install finished, but cyanrip still cannot be found.")
+        ui.error(tr("The install finished, but cyanrip still cannot be found."))
         return None
-    ui.success(f"cyanrip installed: {found}")
+    ui.success(tr("cyanrip installed: {path}", path=found))
     local_bin = str(Path.home() / ".local" / "bin")
     on_path = local_bin in os.environ.get("PATH", "").split(os.pathsep)
     if found.startswith(local_bin) and not on_path:
         hint = ("fish_add_path ~/.local/bin" if os.environ.get("SHELL", "").endswith("fish")
-                else "add ~/.local/bin to PATH")
-        ui.dim(f"~/.local/bin is not on PATH; cdport finds it anyway. For the shell: {hint}")
+                else tr("add ~/.local/bin to PATH"))
+        ui.dim(tr("~/.local/bin is not on PATH; cdport finds it anyway. For the shell: {hint}", hint=hint))
     return found
 
 
 def install_package(cfg: dict[str, Any], route: Route) -> str | None:
     assert route.command
-    ui.info(f"cyanrip is available as a {route.description}:")
+    ui.info(tr("cyanrip is available ({source}):", source=route.description))
     ui.info(f"  {proc.format_command(route.command)}")
-    if not run_package_manager(route.command, "Installing cyanrip"):
+    if not run_package_manager(route.command, tr("Installing cyanrip")):
         return None
     return _found_after_install(cfg)
 
@@ -537,7 +538,7 @@ def _write_cache(data: dict[str, Any]) -> None:
         _cache_path().parent.mkdir(parents=True, exist_ok=True)
         _cache_path().write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
     except OSError as exc:
-        ui.dim(f"Could not write {_cache_path()}: {exc}")
+        ui.dim(tr("Could not write {file}: {reason}", file=_cache_path(), reason=exc))
 
 
 def remote_info(max_age: float = CHECK_INTERVAL_SECONDS) -> Remote:
@@ -549,9 +550,9 @@ def remote_info(max_age: float = CHECK_INTERVAL_SECONDS) -> Remote:
     result = proc.capture(["git", "ls-remote", "--refs", REPO_URL,
                            f"refs/heads/{MASTER_BRANCH}", "refs/tags/v*"], timeout=20)
     if result is None:
-        raise UpdateCheckError("git is missing or GitHub did not answer")
+        raise UpdateCheckError(tr("git is missing or GitHub did not answer"))
     if result.returncode != 0:
-        raise UpdateCheckError(result.stderr.strip() or f"git ls-remote exited with {result.returncode}")
+        raise UpdateCheckError(result.stderr.strip() or tr("git ls-remote exited with {code}", code=result.returncode))
     tags, master = [], None
     for line in result.stdout.splitlines():
         commit, _, ref = line.partition("\t")
@@ -578,10 +579,11 @@ def update_offer(channel: str, installed: Installed, remote: Remote, self_built:
         if on_master:
             return None
         if latest and version_key(installed.version) <= version_key(latest):
-            return UpdateOffer(f"cyanrip {installed.version} is a release; the config asks for "
-                               f"{MASTER_BRANCH}.", can_build=True, daily=False)
+            return UpdateOffer(tr("cyanrip {version} is a release; the config asks for {branch}.",
+                                  version=installed.version, branch=MASTER_BRANCH), can_build=True, daily=False)
         if installed.commit and remote.master:
-            return UpdateOffer(f"{MASTER_BRANCH} has new commits since your cyanrip build ({installed.commit}).",
+            return UpdateOffer(tr("{branch} has new commits since your cyanrip build ({commit}).",
+                                  branch=MASTER_BRANCH, commit=installed.commit),
                                can_build=self_built, daily=True)
         return None
     if latest and version_key(installed.version) < version_key(latest):
@@ -590,7 +592,7 @@ def update_offer(channel: str, installed: Installed, remote: Remote, self_built:
         # first three numbers, so it is not told about the release it is.
         if not self_built and _three_numbers(installed.version) >= _three_numbers(latest):
             return None
-        return UpdateOffer(f"cyanrip {latest} is out; installed is {installed.version}.",
+        return UpdateOffer(tr("cyanrip {new} is out; installed is {version}.", new=latest, version=installed.version),
                            can_build=self_built, daily=True)
     return None
 

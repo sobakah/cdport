@@ -17,6 +17,8 @@ import time
 from pathlib import Path
 from typing import Callable
 
+from .i18n import tr
+
 # The stdlib module is POSIX-only; on Windows pyreadline3 may stand in, else
 # prompts work without prefill and completion.
 try:  # pragma: no cover - platform dependent
@@ -250,10 +252,12 @@ def _styled(text: str, *names: str) -> str:
     return style(links(text, *names), *names) if names else links(text)
 
 
-def step(number: int | None, title: str) -> None:
-    """A section heading: the numbered steps, and "Summary" (no number)."""
+def step(number: int | None, title: str, key: str = "") -> None:
+    """A section heading: the numbered steps, and others without a number,
+    which a front end tells apart by *key* ("start", "cover", "summary"),
+    as the title is translated."""
     if _front is not None:
-        _front.message("step", title, number=number)
+        _front.message("step", title, number=number, **({"key": key} if key else {}))
         return
     label = f"{number}. {title}" if number is not None else title
     gap()
@@ -275,9 +279,12 @@ def info(msg: str) -> None:
     _print(links(msg))
 
 
-def success(msg: str) -> None:
+def success(msg: str, topic: str = "") -> None:
+    """*topic* names what succeeded for a front end that reacts to it
+    ("cover": the page shows the new cover); the text is no key, it is
+    translated."""
     if _front is not None:
-        _front.message("success", msg)
+        _front.message("success", msg, **({"topic": topic} if topic else {}))
         return
     _print(_marked(OK, msg, "green"))
 
@@ -309,7 +316,13 @@ def field(label: str, value: object) -> None:
         _front.message("field", str(value), label=label)
         return
     # Indented like check()'s labels, so both kinds of line form one list.
-    _print("    " + style(f"{label:<{LABEL_WIDTH}}", "dim") + links(str(value)))
+    _print("    " + style(_column(label), "dim") + links(str(value)))
+
+
+def _column(label: str) -> str:
+    """*label* padded to the label column, and never without a space after
+    it: a translated label can be as long as the column ("Bibliothek")."""
+    return f"{label:<{LABEL_WIDTH}}" if len(label) < LABEL_WIDTH else f"{label} "
 
 
 def check(label: str, value: str, ok: bool | None, note: str = "") -> None:
@@ -321,7 +334,7 @@ def check(label: str, value: str, ok: bool | None, note: str = "") -> None:
         _front.message("check", value, label=label, ok=ok, note=note)
         return
     mark, colour = (OK, "green") if ok else (SKIP, "dim") if ok is None else (WARN, "yellow")
-    _print(f"  {style(mark, 'bold', colour)} {style(f'{label:<{LABEL_WIDTH}}', 'bold')}{links(value)}")
+    _print(f"  {style(mark, 'bold', colour)} {style(_column(label), 'bold')}{links(value)}")
     for line in note.split("\n") if note else []:
         _print(" " * (4 + LABEL_WIDTH) + _styled(line, "dim"))
 
@@ -350,9 +363,9 @@ def tool_end(name: str, code: int | None) -> None:
         _front.message("tool_end", "", name=name, code=code)
         return
     if code == 0:
-        status = style("done", "green")
+        status = style(tr("done"), "green")
     else:
-        status = style("failed" if code is None else f"exit code {code}", "yellow")
+        status = style(tr("failed") if code is None else tr("exit code {code}", code=code), "yellow")
     _print(style("╰─ ", "dim") + style(name, "dim") + " " + status)
     gap()
 
@@ -397,7 +410,9 @@ def ask(prompt: str, default: str = "") -> str:
 def confirm(prompt: str, default: bool = True) -> bool:
     if _front is not None:
         return _front.confirm(prompt, default)
-    hint = "Y/n" if default else "y/N"
+    # Translators: the keys of yes and no, the default's in capitals. Both
+    # languages' keys are understood: y and j mean yes.
+    hint = tr("Y/n") if default else tr("y/N")
     while True:
         try:
             answer = input(_prompt(prompt, hint)[:-2] + " ").strip().lower()
@@ -407,11 +422,11 @@ def confirm(prompt: str, default: bool = True) -> bool:
             raise KeyboardInterrupt from None
         if not answer:
             return default
-        if answer in ("y", "yes"):
+        if answer in ("y", "yes", "j", "ja", tr("yes").lower()):
             return True
-        if answer in ("n", "no"):
+        if answer in ("n", "no", "nein", tr("no").lower()):
             return False
-        warn("Please answer y or n.")
+        warn(tr("Please answer y or n."))
 
 
 def choose(prompt: str, options: list[tuple[str, str]], default: str | None = None,
@@ -437,7 +452,7 @@ def choose(prompt: str, options: list[tuple[str, str]], default: str | None = No
         answer = ask(prompt, default or "").lower()
         if answer in keys:
             return answer
-        warn(f"Please type one of: {', '.join(k for k, _ in options)}")
+        warn(tr("Please type one of: {keys}", keys=", ".join(k for k, _ in options)))
 
 
 def wait_for_enter(prompt: str) -> None:
@@ -463,7 +478,7 @@ def ask_edit(prompt: str, prefill: str = "") -> str:
     insert = getattr(_readline, "insert_text", None)
     if not (hook and insert):
         if prefill:
-            info(f"Before: {prefill}")
+            info(tr("Before: {text}", text=prefill))
         return ask(prompt)
     try:
         hook(lambda: insert(prefill))

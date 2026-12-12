@@ -14,6 +14,7 @@ import urllib.parse
 from dataclasses import dataclass
 
 from . import cover
+from .i18n import tr, trn
 
 _MBID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", re.IGNORECASE)
 
@@ -62,7 +63,7 @@ def _search(album: str, artist: str, limit: int) -> list[Release]:
     try:
         data = json.loads(cover.http_get(url))
     except ValueError as exc:
-        raise cover.CoverError(f"unexpected answer from MusicBrainz: {exc}") from exc
+        raise cover.CoverError(tr("unexpected answer from MusicBrainz: {reason}", reason=exc)) from exc
     return [_release(r) for r in data.get("releases", [])]
 
 
@@ -78,4 +79,4 @@ def _release(data: dict) -> Release:
 
 
 def _tracks(count: int | None) -> str:
-    return "? tracks" if count is None else f"{count} track" + ("" if count == 1 else "s")
+    return tr("? tracks") if count is None else trn("{n} track", "{n} tracks", count)

@@ -16,6 +16,7 @@ from typing import Any
 from . import proc, ui
 from .config import STAGING_PREFIX
 from .tags import AUDIO_EXTENSIONS
+from .i18n import tr
 
 
 # What cyanrip measures over all tracks of a run (crip_replaygain_meta_album).
@@ -248,10 +249,10 @@ def find_album_dir(staging: Path) -> Path:
     candidates = sorted({f.parent for f in staging.rglob("*")
                          if f.suffix.lower() in AUDIO_EXTENSIONS and f.is_file()})
     if not candidates:
-        raise RipError(f"cyanrip finished, but no audio files were found in {staging}")
+        raise RipError(tr("cyanrip finished, but no audio files were found in {folder}", folder=staging))
     if len(candidates) > 1:
         listed = "\n  ".join(str(c) for c in candidates)
-        raise RipError(f"cyanrip created several folders with audio files:\n  {listed}")
+        raise RipError(tr("cyanrip created several folders with audio files:") + f"\n  {listed}")
     return candidates[0]
 
 
@@ -309,10 +310,11 @@ def _run_into(cmd: list[str], staging: Path) -> None:
     """Run cyanrip in the staging folder; RipError with its reason if it fails."""
     code, tail = proc.run_tail(cmd, cwd=staging)
     if code != 0:
-        reason = explain(tail) or "\n  (see cyanrip's output above)"
+        reason = explain(tail) or "\n  " + tr("(see cyanrip's output above)")
         if remove_empty_dirs(staging):
-            raise RipError(f"cyanrip stopped (exit code {code}) before writing anything:{reason}")
-        raise RipError(f"cyanrip failed (exit code {code}):{reason}\nPartial files are in {staging}")
+            raise RipError(tr("cyanrip stopped (exit code {code}) before writing anything:", code=code) + reason)
+        raise RipError(tr("cyanrip failed (exit code {code}):", code=code) + reason + "\n"
+                   + tr("Partial files are in {folder}", folder=staging))
 
 
 # A track's section in cyanrip's log starts with this line (src/cyanrip_main.c)
@@ -402,7 +404,7 @@ def _keep_album_gain(fast: Path, secure: Path) -> None:
                 del new[key]
         new.save()
     except (MutagenError, OSError) as exc:
-        ui.warn(f"{secure.name} keeps the album loudness of its own rip: {exc}")
+        ui.warn(tr("{file} keeps the album loudness of its own rip: {reason}", file=secure.name, reason=exc))
 
 
 def drop_r128_gain(files: list[Path]) -> list[Path]:
@@ -430,7 +432,7 @@ def drop_r128_gain(files: list[Path]) -> list[Path]:
                 del audio[key]
             audio.save()
         except (MutagenError, OSError) as exc:
-            ui.warn(f"{path.name} keeps cyanrip's R128 gain tags, which are 10 dB too loud: {exc}")
+            ui.warn(tr("{file} keeps cyanrip's R128 gain tags, which are 10 dB too loud: {reason}", file=path.name, reason=exc))
             continue
         changed.append(path)
     return changed

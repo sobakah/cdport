@@ -4,7 +4,7 @@
 
 Turns an audio CD into a FLAC album with tags, cover and lyrics, and moves it into your music library.
 
-cdport leads you through the steps, in the terminal or on a page in your browser that only your own computer can open. The work is done by programs made for it: [cyanrip](https://github.com/cyanreg/cyanrip) rips, [lyrembed](https://github.com/sobakah/lyrembed) finds the lyrics.
+cdport leads you through the steps, in the terminal or on a page in your browser that only your own computer can open, in English or German. The work is done by programs made for it: [cyanrip](https://github.com/cyanreg/cyanrip) rips, [lyrembed](https://github.com/sobakah/lyrembed) finds the lyrics.
 
 ## Features
 
@@ -146,6 +146,7 @@ cdport reads `~/.config/cdport/config.json`. [config.example.json](config.exampl
 | `editor` | The tag editor to offer first in the terminal |
 | `cyanrip.mode` | `fast` (checked, the default) or `secure` (slower) |
 | `cyanrip.channel` | `release`, or `master` for cyanrip's newest version |
+| `language` | `system` (the system's language), `en` or `de` |
 
 Options such as `--lyrics auto` change a setting for one run. `cdport --help` lists them all. Your own editors, folder names and cdport's files are explained in [docs/CONFIGURATION.md](docs/CONFIGURATION.md).
 

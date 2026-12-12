@@ -6,6 +6,16 @@ All notable changes to cdport are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **cdport speaks German**: the page, the messages and questions in the terminal, `cdport-cover`
+  and the app-menu entry (run `cdport --install` again to update the entry). It follows the
+  system's language; the new setting `language` chooses English or German instead.
+
+### Changed
+
+- A few messages count properly ("1 track", "2 tracks") instead of "track(s)".
+
 ### Fixed
 
 - In a toolbox, a lyrembed that doesn't start no longer gets the advice to install it inside the

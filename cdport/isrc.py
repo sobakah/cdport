@@ -22,6 +22,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from . import audiotags, cover
+from .i18n import tr
 
 _ISRC = re.compile(r"^[A-Z]{2}[A-Z0-9]{3}[0-9]{7}$")
 _NUMBER = re.compile(r"^\s*(\d+)")
@@ -129,7 +130,7 @@ def fetch(release_id: str, on_busy=None) -> list[ReleaseTrack]:
     try:
         data = json.loads(cover.http_get(url, busy_waits=BUSY_WAITS, on_busy=on_busy))
     except ValueError as exc:
-        raise cover.CoverError(f"unexpected answer from MusicBrainz: {exc}") from exc
+        raise cover.CoverError(tr("unexpected answer from MusicBrainz: {reason}", reason=exc)) from exc
     return parse_release(data)
 
 

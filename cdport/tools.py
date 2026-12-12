@@ -11,6 +11,7 @@ from typing import Any
 
 from . import container, proc, selfupdate
 from .config import expand
+from .i18n import tr
 
 
 def _find_executable(name: str, configured: str, prefer_local: bool = False) -> str | None:
@@ -62,10 +63,11 @@ def start_problem(cmd: list[str]) -> str | None:
             # The home folder is shared, and with it pipx's installs: one made on the host (or in
             # another container) is on PATH here, but its Python may not be. Installing it "here
             # too" would replace the host's copy, so the remedy is a container with the host's release.
-            reason += (" - it was installed with a Python this container doesn't have. Use a toolbox "
-                       "with your system's Fedora release (see cdport's README)")
+            reason += tr(" - it was installed with a Python this container doesn't have. Use a toolbox "
+                         "with your system's Fedora release (see cdport's README)")
         elif "pipx" in str(Path(cmd[0]).resolve()):
-            reason += f" - its pipx environment is broken; repair it with: pipx reinstall {Path(cmd[0]).name}"
+            reason += tr(" - its pipx environment is broken; repair it with: {command}",
+                         command=f"pipx reinstall {Path(cmd[0]).name}")
         return reason
     if result.returncode == 0:
         return None

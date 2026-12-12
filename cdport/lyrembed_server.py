@@ -28,6 +28,8 @@ import urllib.request
 from pathlib import Path
 from typing import Any, Callable
 
+from .i18n import tr
+
 TIMEOUT_S = 30
 
 
@@ -70,7 +72,7 @@ class Server:
             status, raw = (self._send or _urlopen)(request, TIMEOUT_S)
         except (urllib.error.URLError, OSError) as exc:
             reason = getattr(exc, "reason", exc)
-            raise ServerError(f"{self.address} does not answer: {reason}") from exc
+            raise ServerError(tr("{server} does not answer: {reason}", server=self.address, reason=reason)) from exc
         try:
             answer = json.loads(raw or b"null")
         except ValueError:
@@ -79,10 +81,11 @@ class Server:
             said = answer.get("error") if isinstance(answer, dict) else ""
             if status == 401:
                 said = said or "the key was refused"
-                raise ServerError(f"{self.address} refused cdport's key (lyrembed.server_key): {said}", status)
-            raise ServerError(f"{self.address} answered {status}: {said or 'no reason given'}", status)
+                raise ServerError(tr("{server} refused cdport's key (lyrembed.server_key): {reason}", server=self.address, reason=said), status)
+            raise ServerError(tr("{server} answered {status}: {reason}", server=self.address, status=status,
+                                  reason=said or tr("no reason given")), status)
         if not isinstance(answer, dict):
-            raise ServerError(f"{self.address} answered something that is not lyrembed's API.")
+            raise ServerError(tr("{server} answered something that is not lyrembed's API.", server=self.address))
         return answer
 
     def info(self, fresh: bool = False) -> dict[str, Any]:
@@ -90,7 +93,7 @@ class Server:
         if self._info is None or fresh:
             info = self._call("GET", "/api/v1/info")
             if not isinstance(info.get("musicFolder"), str) or info.get("apiVersion") != 1:
-                raise ServerError(f"{self.address} is no lyrembed with network API version 1.")
+                raise ServerError(tr("{server} is no lyrembed with network API version 1.", server=self.address))
             self._info = info
         return self._info
 
@@ -105,7 +108,7 @@ class Server:
         try:
             relative = album.relative_to(library_dir.resolve())
         except ValueError:
-            raise ServerError(f"{album} is not in the music library, so the server cannot see it.") from None
+            raise ServerError(tr("{folder} is not in the music library, so the server cannot see it.", folder=album)) from None
         return relative.as_posix()
 
     def start_run(self, folder: str, romanize: bool | None) -> dict[str, Any]:

@@ -8,6 +8,7 @@ from pathlib import Path
 
 from . import audiotags, config, cover, tags, ui
 from .config import __version__, expand
+from .i18n import tr, trn
 
 
 def offer(folder: Path, release_id: str = "") -> None:
@@ -21,22 +22,22 @@ def offer(folder: Path, release_id: str = "") -> None:
     files = tags.audio_files(folder)
     taggable = audiotags.editable(files)
     if not taggable:
-        ui.dim("No FLAC, MP3, Ogg, Opus or M4A tracks; only those get covers.")
+        ui.dim(tr("No FLAC, MP3, Ogg, Opus or M4A tracks; only those get covers."))
         return
     try:
         without = cover.missing(files)
         first = tags.read_tags(files[0])
         present = cover.current(taggable) if not without else ""
     except Exception as exc:  # mutagen missing, or one of its many errors for a broken file
-        ui.warn(f"Cover check skipped: {exc}")
+        ui.warn(tr("Cover check skipped: {reason}", reason=exc))
         return
     replace = not without
     if replace:
         shown = _show_preview(taggable)
         try:
-            answer = ui.choose(f"Cover ({present} in every track)", [
-                ("k", "keep it"),
-                ("c", "change it (replaces the embedded front cover and cover.jpg/.png)"),
+            answer = ui.choose(tr("Cover ({kind} in every track)", kind=present), [
+                ("k", tr("keep it")),
+                ("c", tr("change it (replaces the embedded front cover and cover.jpg/.png)")),
             ], default="k", info={"images": {"k": {"file": shown}} if shown else {}})
         finally:
             if shown:
@@ -44,19 +45,20 @@ def offer(folder: Path, release_id: str = "") -> None:
         if answer == "k":
             return
     else:
-        ui.warn(f"No front cover is embedded in {len(without)} track(s).")
+        ui.warn(trn("No front cover is embedded in {n} track.", "No front cover is embedded in {n} tracks.",
+                    len(without)))
     found = _lookup(release_id or first.get("musicbrainz_albumid", ""), first)
     while True:
         options = [(str(i), f"{c.description}\n      {c.page}") for i, c in enumerate(found, 1)]
-        options += [("f", "a picture file of your own (JPEG or PNG)"),
-                    ("s", "keep the current cover" if replace else "no cover")]
+        options += [("f", tr("a picture file of your own (JPEG or PNG)")),
+                    ("s", tr("keep the current cover") if replace else tr("no cover"))]
         covers = {str(i): {"url": c.url} for i, c in enumerate(found, 1)}
-        answer = ui.choose("Cover", options, default="1" if found else "s", info={"images": covers})
+        answer = ui.choose(tr("Cover"), options, default="1" if found else "s", info={"images": covers})
         if answer == "s":
             return
         try:
             if answer == "f":
-                path = ui.ask_path("Picture file (empty to go back)")
+                path = ui.ask_path(tr("Picture file (empty to go back)"))
                 if not path:
                     continue
                 data = expand(path).read_bytes()
@@ -65,10 +67,15 @@ def offer(folder: Path, release_id: str = "") -> None:
             changed = cover.embed(files, data, replace=replace)
             saved = cover.save_file(folder, data, replace=replace)
         except (cover.CoverError, audiotags.TagError, OSError) as exc:
-            ui.error(f"Cover not embedded: {exc}")
+            ui.error(tr("Cover not embedded: {reason}", reason=exc))
             continue
-        verb = "changed" if replace else "embedded"
-        ui.success(f"Cover {verb} in {changed} track(s)" + (f", also saved as {saved.name}." if saved else "."))
+        if replace:
+            text = trn("Cover changed in {n} track.", "Cover changed in {n} tracks.", changed)
+        else:
+            text = trn("Cover embedded in {n} track.", "Cover embedded in {n} tracks.", changed)
+        if saved:
+            text += " " + tr("Also saved as {file}.", file=saved.name)
+        ui.success(text, topic="cover")
         return
 
 
@@ -78,10 +85,10 @@ def _show_preview(files: list[Path]) -> Path | None:
     try:
         path = cover.preview(files)
     except (OSError, audiotags.TagError) as exc:
-        ui.warn(f"Cannot show the current cover: {exc}")
+        ui.warn(tr("Cannot show the current cover: {reason}", reason=exc))
         return None
     if path and ui.in_terminal():  # a page shows the picture itself; it cannot open file:// links
-        ui.info(f"Current cover: {path.as_uri()}")
+        ui.info(tr("Current cover: {link}", link=path.as_uri()))
     return path
 
 
@@ -93,23 +100,24 @@ def _lookup(release_id: str, first_tags: dict[str, str]) -> list[cover.Candidate
         album = first_tags.get("album", "")
         artist = first_tags.get("albumartist") or first_tags.get("artist", "")
         if not album:
-            ui.dim("The tracks have neither a MusicBrainz release ID nor an album tag to search for.")
+            ui.dim(tr("The tracks have neither a MusicBrainz release ID nor an album tag to search for."))
             return []
-        ui.dim(f"No MusicBrainz release ID in the tags; searching for \"{album}\""
-               + (f" by {artist}" if artist else "") + " ...")
+        ui.dim(tr("No MusicBrainz release ID in the tags; searching for “{album}” by {artist} …", album=album,
+                  artist=artist) if artist
+               else tr("No MusicBrainz release ID in the tags; searching for “{album}” …", album=album))
         albums = cover.search_albums(album, artist)
         if not albums:
-            ui.dim("MusicBrainz found no such album.")
+            ui.dim(tr("MusicBrainz found no such album."))
             return []
         options = [(str(i), f"{label}\n      {cover.group_page(group)}")
-                   for i, (group, label) in enumerate(albums, 1)] + [("n", "none of these")]
+                   for i, (group, label) in enumerate(albums, 1)] + [("n", tr("none of these"))]
         covers = {str(i): {"url": cover.group_thumbnail(group)} for i, (group, _) in enumerate(albums, 1)}
-        answer = ui.choose("Which album is it", options, default="1", info={"images": covers})
+        answer = ui.choose(tr("Which album is it"), options, default="1", info={"images": covers})
         if answer == "n":
             return []
         return cover.group_candidates(albums[int(answer) - 1][0])
     except cover.CoverError as exc:
-        ui.warn(f"Cannot ask MusicBrainz or the Cover Art Archive: {exc}")
+        ui.warn(tr("Cannot ask MusicBrainz or the Cover Art Archive: {reason}", reason=exc))
         return []
 
 
@@ -144,6 +152,7 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
+    config.choose_language()
     ui.setup_color(args.color)
     paths = [config.expand(p) for p in args.folders]
     missing = [p for p in paths if not p.is_dir()]
@@ -151,7 +160,8 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("not a folder: " + ", ".join(str(p) for p in missing))
     folders = album_folders(paths, args.recursive)
     if not folders:
-        ui.error("No audio files found" + ("." if args.recursive else "; add -r to look in subfolders."))
+        ui.error(tr("No audio files found.") if args.recursive
+                 else tr("No audio files found; add -r to look in subfolders."))
         return 2
     if args.release and len(folders) > 1:
         parser.error("--release applies to one album, but there are several folders")
@@ -162,7 +172,7 @@ def main(argv: list[str] | None = None) -> int:
             offer(folder, args.release or "")
     except KeyboardInterrupt:
         print()
-        ui.warn("Stopped.")
+        ui.warn(tr("Stopped."))
         return 130
     return 0
 

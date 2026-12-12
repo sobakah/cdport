@@ -11,6 +11,9 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
+from . import i18n
+from .i18n import tr
+
 __version__ = "1.4.1"
 
 NAME = "cdport"
@@ -75,6 +78,7 @@ DEFAULT_CONFIG: dict[str, Any] = {
     },
     "cyanrip_source_dir": "",
     "cyanrip_build_dir": "",
+    "language": "system",
     "color": "auto",
     "check_for_updates": True,
 }
@@ -171,6 +175,10 @@ SETTING_HELP: dict[str, Any] = {
         "prefilled when rebuilding."
     ),
     "cyanrip_build_dir": "Meson build folder of that source build. Set by the installer.",
+    "language": (
+        "The language of the page and of the messages in the terminal: \"system\" follows the system's, "
+        "\"en\" is English, \"de\" German. --help, D-Bus and the lines other programs read stay English."
+    ),
     "color": "\"auto\", \"always\" or \"never\". auto honours NO_COLOR and non-terminal output.",
     "check_for_updates": (
         "Look for a newer cdport at every start, in the background (asks GitHub through git), "
@@ -283,15 +291,17 @@ def move_old_config() -> tuple[bool, str] | None:
     try:
         old.rename(new)
     except OSError as exc:
-        return False, f"Could not move your settings from {old} to {new} ({exc}); using them where they are."
+        return False, tr("Could not move your settings from {old} to {new} ({reason}); using them where they are.",
+                         old=old, new=new, reason=exc)
     if sys.platform == "win32":
-        return True, f"cdimport is now cdport: moved your settings from {old} to {new}."
+        return True, tr("cdimport is now cdport: moved your settings from {old} to {new}.", old=old, new=new)
     try:
         old.symlink_to(NAME, target_is_directory=True)
     except OSError as exc:
-        return False, (f"cdimport is now cdport: moved your settings from {old} to {new}, but could not "
-                       f"leave a link at the old place ({exc}); Jewelcase looks for them there.")
-    return True, f"cdimport is now cdport: moved your settings from {old} to {new} (the old place links there)."
+        return False, tr("cdimport is now cdport: moved your settings from {old} to {new}, but could not leave a "
+                         "link at the old place ({reason}); Jewelcase looks for them there.", old=old, new=new, reason=exc)
+    return True, tr("cdimport is now cdport: moved your settings from {old} to {new} (the old place links there).",
+                    old=old, new=new)
 
 
 def program_name() -> str:
@@ -337,7 +347,7 @@ def _merge(base: dict[str, Any], override: dict[str, Any], path: tuple[str, ...]
         where = ".".join(path + (key,))
         # "editors" is open-ended: users add their own entries.
         if key not in base and path != ("editors",):
-            problems.append(f"unknown setting '{where}'")
+            problems.append(tr("unknown setting '{setting}'", setting=where))
             continue
         current = base.get(key)
         if isinstance(current, dict) and isinstance(value, dict):
@@ -346,20 +356,21 @@ def _merge(base: dict[str, Any], override: dict[str, Any], path: tuple[str, ...]
         if path == ("editors",) and current is None:
             # An editor of the user's own: the same keys as the built-in ones.
             if not isinstance(value, dict):
-                problems.append(f"'{where}' must be an object with \"name\" and \"commands\"")
+                problems.append(tr("'{setting}' must be an object with \"name\" and \"commands\"", setting=where))
                 continue
             unknown = [k for k in value if not str(k).startswith("_") and k not in _EDITOR_KEYS]
             if unknown:
-                problems.extend(f"unknown setting '{where}.{k}'" for k in unknown)
+                problems.extend(tr("unknown setting '{setting}'", setting=f"{where}.{k}") for k in unknown)
                 value = {k: v for k, v in value.items() if k not in unknown}
         elif current is None:
             expected = _NULLABLE.get(path + (key,))
             if expected and value is not None and (not isinstance(value, expected)
                                                    or isinstance(value, _NOT_NULLABLE_TYPES)):
-                problems.append(f"'{where}' must be {expected.__name__} or null")
+                problems.append(tr("'{setting}' must be {type} or null", setting=where, type=expected.__name__))
                 continue
         elif type(value) is not type(current):
-            problems.append(f"'{where}' must be {type(current).__name__}, not {type(value).__name__}")
+            problems.append(tr("'{setting}' must be {type}, not {given}", setting=where, type=type(current).__name__,
+                               given=type(value).__name__))
             continue
         base[key] = copy.deepcopy(value)
 
@@ -373,44 +384,48 @@ def _value_problems(cfg: dict[str, Any]) -> list[tuple[tuple[str, ...], str]]:
     """validate()'s problems, each with the setting it is about."""
     problems: list[tuple[tuple[str, ...], str]] = []
     if cfg["cyanrip"]["channel"] not in ("release", "master"):
-        problems.append((("cyanrip", "channel"), "'cyanrip.channel' must be \"release\" or \"master\""))
+        problems.append((("cyanrip", "channel"), tr("'cyanrip.channel' must be \"release\" or \"master\"")))
     if cfg["cyanrip"]["mode"] not in RIP_MODES:
-        problems.append((("cyanrip", "mode"), "'cyanrip.mode' must be \"fast\" or \"secure\""))
+        problems.append((("cyanrip", "mode"), tr("'cyanrip.mode' must be \"fast\" or \"secure\"")))
+    if cfg["language"] not in (i18n.SYSTEM, *i18n.languages()):
+        problems.append((("language",), tr("'language' must be one of {choices}",
+                                           choices=", ".join((i18n.SYSTEM, *i18n.languages())))))
     if cfg["lyrics_mode"] not in LYRICS_MODES:
-        problems.append((("lyrics_mode",), f"'lyrics_mode' must be one of {', '.join(LYRICS_MODES)}"))
+        problems.append((("lyrics_mode",), tr("'lyrics_mode' must be one of {choices}", choices=", ".join(LYRICS_MODES))))
     for key, entry in cfg["editors"].items():
         commands = entry.get("commands") if isinstance(entry, dict) else None
         if not (isinstance(commands, list) and commands
                 and all(isinstance(c, list) and c and all(isinstance(a, str) for a in c) for c in commands)):
-            problems.append((("editors", key),
-                             f"'editors.{key}.commands' must be a list of commands, each a list of strings"))
+            problems.append((("editors", key), tr("'{setting}' must be a list of commands, each a list of strings",
+                                                  setting=f"editors.{key}.commands")))
         elif not isinstance(entry.get("name", key), str):
-            problems.append((("editors", key), f"'editors.{key}.name' must be a string"))
+            problems.append((("editors", key), tr("'{setting}' must be a string", setting=f"editors.{key}.name")))
     if cfg["editor"] != "skip" and cfg["editor"] not in cfg["editors"]:
-        problems.append((("editor",), f"'editor' is '{cfg['editor']}', which is not in 'editors' (or use \"skip\")"))
+        problems.append((("editor",), tr("'editor' is '{editor}', which is not in 'editors' (or use \"skip\")",
+                                         editor=cfg["editor"])))
     try:
         cfg["library_layout"].format(albumartist="a", folder="f")
     except (KeyError, IndexError, ValueError) as exc:
-        problems.append((("library_layout",),
-                         f"'library_layout' may only use {{albumartist}} and {{folder}} ({exc})"))
+        problems.append((("library_layout",), tr("'library_layout' may only use {names} ({reason})",
+                                                 names="{albumartist}, {folder}", reason=exc)))
     scheme = cfg["cyanrip"]["dir_scheme"]
     # cdport finds the rip inside its own staging folder; an absolute
     # scheme would put it somewhere else.
     if scheme and (os.path.isabs(scheme) or scheme.startswith("~")):
         problems.append((("cyanrip", "dir_scheme"),
-                         "'cyanrip.dir_scheme' must be relative (it is placed in the rip folder)"))
+                         tr("'cyanrip.dir_scheme' must be relative (it is placed in the rip folder)")))
     server = cfg["lyrembed"]["server"]
     if server and not re.fullmatch(r"https?://[^/\s]+/?", server):
         problems.append((("lyrembed", "server"),
-                         "'lyrembed.server' must be an address such as \"https://nas.local:8443\""))
+                         tr("'lyrembed.server' must be an address such as \"https://nas.local:8443\"")))
     elif server and not cfg["lyrembed"]["server_key"]:
         # Attributed to "server": its default (the lyrembed here) settles it,
         # an empty key's default would not.
         problems.append((("lyrembed", "server"),
-                         "'lyrembed.server' needs 'lyrembed.server_key', cdport's key for that server"))
+                         tr("'lyrembed.server' needs 'lyrembed.server_key', cdport's key for that server")))
     for tool in ("cyanrip", "lyrembed"):
         if not all(isinstance(a, str) for a in cfg[tool]["extra_args"]):
-            problems.append(((tool, "extra_args"), f"'{tool}.extra_args' must contain strings only"))
+            problems.append(((tool, "extra_args"), tr("'{setting}' must contain strings only", setting=f"{tool}.extra_args")))
     return problems
 
 
@@ -445,23 +460,23 @@ def load_config(path: Path | None = None) -> tuple[dict[str, Any], list[str]]:
     path = path or default_config_path()
     if not path.exists():
         if explicit:
-            raise ConfigError(f"config file not found: {path}")
+            raise ConfigError(tr("config file not found: {file}", file=path))
         return cfg, []
     try:
         loaded = json.loads(path.read_text(encoding="utf-8"))
         if not isinstance(loaded, dict):
-            raise ValueError("the top level must be an object")
+            raise ValueError(tr("the top level must be an object"))
     except (OSError, ValueError) as exc:
-        message = f"cannot read config file {path}: {exc}"
+        message = tr("cannot read config file {file}: {reason}", file=path, reason=exc)
         if explicit:
             raise ConfigError(message) from exc
-        return copy.deepcopy(DEFAULT_CONFIG), [message + " - using the defaults"]
+        return copy.deepcopy(DEFAULT_CONFIG), [tr("{problem} - using the defaults", problem=message)]
 
     problems: list[str] = []
     _merge(cfg, loaded, (), problems)  # leaves a value of the wrong type at its default
     found = _value_problems(cfg)
     if explicit and (problems or found):
-        raise ConfigError(f"problems in {path}:\n  " + "\n  ".join(problems + [m for _, m in found]))
+        raise ConfigError(tr("problems in {file}:", file=path) + "\n  " + "\n  ".join(problems + [m for _, m in found]))
     # Restoring one setting can uncover another ("editor" naming a removed
     # editor), so check again until nothing is left.
     while found:
@@ -470,9 +485,21 @@ def load_config(path: Path | None = None) -> tuple[dict[str, Any], list[str]]:
             _restore_default(cfg, where)
         found = _value_problems(cfg)
     if problems:
-        return cfg, [f"problems in {path}:\n  " + "\n  ".join(problems)
-                     + "\n  These settings use their defaults; the others apply."]
+        return cfg, [tr("problems in {file}:", file=path) + "\n  " + "\n  ".join(problems)
+                     + "\n  " + tr("These settings use their defaults; the others apply.")]
     return cfg, []
+
+
+def choose_language(path: Path | None = None) -> None:
+    """Use the setting's language, else the system's. The config is read
+    here only for that: its problems are reported when it is read for the
+    run, then in that language."""
+    i18n.set_default(i18n.choose(i18n.SYSTEM, i18n.environment()))
+    try:
+        cfg, _ = load_config(path)
+    except ConfigError:
+        return
+    i18n.set_default(i18n.choose(cfg["language"], i18n.environment()))
 
 
 def remember(path: Path, values: dict[str, Any]) -> None:

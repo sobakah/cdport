@@ -17,6 +17,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from . import config, proc
+from .i18n import mark, tr, trn
 
 # linux/cdrom.h
 CDROM_DISC_STATUS = 0x5327
@@ -49,11 +50,14 @@ class Drive:
     def describe(self) -> str:
         name = f"{self.device} ({self.model})" if self.model else self.device
         if self.has_audio and self.audio_tracks:
-            return f"{name}: audio CD, {self.audio_tracks} tracks"
-        labels = {"audio": "audio CD", "mixed": "audio CD with data tracks", "data": "data disc",
-                  "empty": "no disc", "open": "tray open", "not ready": "drive not ready",
-                  "unknown": "status unknown"}
-        return f"{name}: {labels.get(self.status, self.status)}"
+            return trn("{drive}: audio CD, {n} track", "{drive}: audio CD, {n} tracks", self.audio_tracks, drive=name)
+        label = tr(_STATUS[self.status]) if self.status in _STATUS else self.status
+        return f"{name}: {label}"
+
+
+_STATUS = mark({"audio": "audio CD", "mixed": "audio CD with data tracks", "data": "data disc",
+                "empty": "no disc", "open": "tray open", "not ready": "drive not ready",
+                "unknown": "status unknown"})
 
 
 class DriveBusy(Exception):
@@ -132,7 +136,10 @@ def busy(device: str) -> str | None:
 
 def _busy_message(device: str, content: str) -> str:
     pid = content.strip()
-    return f"{device or 'The drive'} is in use by another cdport" + (f" (process {pid})" if pid else "")
+    drive = device or tr("The drive")
+    if pid:
+        return tr("{drive} is in use by another cdport (process {pid})", drive=drive, pid=pid)
+    return tr("{drive} is in use by another cdport", drive=drive)
 
 
 def find_drives() -> list[Drive] | None:
@@ -231,7 +238,7 @@ def eject(device: str) -> str | None:
     also tries a SCSI command, as cyanrip's libcdio does.
     """
     if not sys.platform.startswith("linux"):
-        return "ejecting is only built for Linux"
+        return tr("ejecting is only built for Linux")
     problem = ""
     for attempt in range(EJECT_ATTEMPTS):
         code, problem = _ioctl_eject(device)
@@ -245,7 +252,8 @@ def eject(device: str) -> str | None:
         result = proc.capture(["eject", device], timeout=30)
         if result is not None and result.returncode == 0:
             return None
-        detail = (result.stderr.strip() or f"exit code {result.returncode}") if result else "did not finish"
+        detail = ((result.stderr.strip() or tr("exit code {code}", code=result.returncode)) if result
+                  else tr("did not finish"))
         problem += f"; eject: {detail}"
     return problem
 

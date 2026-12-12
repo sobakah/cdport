@@ -21,6 +21,7 @@ import re
 from pathlib import Path
 
 from . import audiotags, cover as cover_module, tags
+from .i18n import mark, tr
 
 # cyanrip's default sanitation (src/naming.c, crip_char_replacement, with
 # CRIP_SANITIZE_UNICODE from cyanrip_main.c): look-alikes, and straight
@@ -148,12 +149,12 @@ def cover(folder: Path, name: str) -> tuple[bytes, str]:
     """The embedded cover of track *name* and its type, for the editor."""
     path = next((f for f in _editable(folder) if f.name == name), None)
     if path is None:
-        raise TagEditError("No such track in the album.")
+        raise TagEditError(tr("No such track in the album."))
     data = _picture(_open(path))
     try:
         return data, cover_module.image_type(data)[0]
     except cover_module.CoverError as exc:
-        raise TagEditError("The track has no cover the page can show.") from exc
+        raise TagEditError(tr("The track has no cover the page can show.")) from exc
 
 
 COVER_FILES = ("cover.jpg", "cover.png", "folder.jpg", "folder.png")
@@ -178,19 +179,23 @@ def album_cover(folder: Path) -> tuple[bytes, str]:
             return data, cover_module.image_type(data)[0]
         except cover_module.CoverError:
             continue
-    raise TagEditError("The album has no cover the page can show.")
+    raise TagEditError(tr("The album has no cover the page can show."))
 
 
 # --- checking and planning an edit -----------------------------------------------
+# What the page's fields are called in its error messages.
+_WHAT = mark({"album": "The album", "albumArtist": "The album artist", "albumArtists": "The album artists",
+              "date": "The date", "genre": "The genre", "title": "A title", "artist": "An artist",
+              "artists": "The artists", "track": "A track number", "disc": "A disc number"})
 def _text(value: object, what: str) -> str:
     if not isinstance(value, str):
-        raise TagEditError(f"{what} must be text.")
+        raise TagEditError(tr("{what} must be text.", what=tr(what)))
     return value.strip()
 
 
 def _names(value: object, what: str) -> list[str]:
     if not isinstance(value, list) or not all(isinstance(v, str) for v in value):
-        raise TagEditError(f"{what} must be a list of names.")
+        raise TagEditError(tr("{what} must be a list of names.", what=tr(what)))
     return [v.strip() for v in value if v.strip()]
 
 
@@ -200,12 +205,13 @@ def _others(value: object, known: dict[str, list[str]], where: str) -> dict[str,
     if value is None:
         return dict(known)
     if not isinstance(value, dict):
-        raise TagEditError(f"The tags of {where} must be name: values.")
+        raise TagEditError(tr("The tags of {where} must be name: values.", where=where))
     clean = {}
     for key, values in value.items():
         if key not in known:
-            raise TagEditError(f"{where} has no tag {key}; only the file's tags can be changed here.")
-        clean[key] = _names(values, f"{key} of {where}")
+            raise TagEditError(tr("{where} has no tag {tag}; only the file's tags can be changed here.",
+                                  where=where, tag=key))
+        clean[key] = _names(values, tr("{tag} of {where}", tag=key, where=where))
     return {**known, **clean}
 
 
@@ -214,41 +220,42 @@ def _checked(folder: Path, edit: dict) -> tuple[dict, dict]:
     not fit the folder or lacks what lyrembed searches with."""
     current = read_album(folder)
     if not isinstance(edit, dict) or not isinstance(edit.get("tracks"), list):
-        raise TagEditError("The edit has no tracks.")
+        raise TagEditError(tr("The edit has no tracks."))
     clean = {
-        "album": _text(edit.get("album", ""), "The album"),
-        "albumArtist": _text(edit.get("albumArtist", ""), "The album artist"),
-        "albumArtists": _names(edit.get("albumArtists", []), "The album artists"),
-        "date": _text(edit.get("date", ""), "The date"),
-        "genre": _text(edit.get("genre", ""), "The genre"),
-        "other": _others(edit.get("other"), current["other"], "the album"),
+        "album": _text(edit.get("album", ""), _WHAT["album"]),
+        "albumArtist": _text(edit.get("albumArtist", ""), _WHAT["albumArtist"]),
+        "albumArtists": _names(edit.get("albumArtists", []), _WHAT["albumArtists"]),
+        "date": _text(edit.get("date", ""), _WHAT["date"]),
+        "genre": _text(edit.get("genre", ""), _WHAT["genre"]),
+        "other": _others(edit.get("other"), current["other"], tr("the album")),
         "tracks": [],
     }
     known = {t["file"] for t in current["tracks"]}
     given = {}
     for track in edit["tracks"]:
         if not isinstance(track, dict) or track.get("file") not in known:
-            raise TagEditError("The edit names a file that is not in the album (anymore); reload the editor.")
+            raise TagEditError(tr("The edit names a file that is not in the album (anymore); reload the editor."))
         old = next(t for t in current["tracks"] if t["file"] == track["file"])
         given[track["file"]] = {
             "file": track["file"],
-            "title": _text(track.get("title", ""), "A title"),
-            "artist": _text(track.get("artist", ""), "An artist"),
-            "artists": _names(track.get("artists", []), "The artists"),
-            "track": _text(track.get("track", old["track"]), "A track number"),
-            "disc": _text(track.get("disc", old["disc"]), "A disc number"),
+            "title": _text(track.get("title", ""), _WHAT["title"]),
+            "artist": _text(track.get("artist", ""), _WHAT["artist"]),
+            "artists": _names(track.get("artists", []), _WHAT["artists"]),
+            "track": _text(track.get("track", old["track"]), _WHAT["track"]),
+            "disc": _text(track.get("disc", old["disc"]), _WHAT["disc"]),
             "other": _others(track.get("other"), old["other"], track["file"]),
         }
     if set(given) != known:
-        raise TagEditError("The edit does not cover every track; reload the editor.")
+        raise TagEditError(tr("The edit does not cover every track; reload the editor."))
     for t in current["tracks"]:
         edited = given[t["file"]]
         if not edited["title"] or not edited["artist"]:
             number = t["track"] or t["file"]
-            raise TagEditError(f"Track {number} needs a title and an artist: lyrembed searches with both.")
+            raise TagEditError(tr("Track {number} needs a title and an artist: lyrembed searches with both.",
+                                  number=number))
         clean["tracks"].append(edited)
     if not clean["album"]:
-        raise TagEditError("The album needs a name.")
+        raise TagEditError(tr("The album needs a name."))
     _fits_formats(current, clean)
     return current, clean
 
@@ -296,7 +303,7 @@ def _too_long(names: list[str]) -> None:
     Linux), before anything is written."""
     for name in names:
         if len(os.fsencode(name)) > NAME_MAX:
-            raise TagEditError(f"'{name[:40]}…' is too long for a file name; shorten the title or album.")
+            raise TagEditError(tr("“{name}…” is too long for a file name; shorten the title or album.", name=name[:40]))
 
 
 def _new_names(files: list[dict], folder_name: str | None) -> list[str]:
@@ -348,7 +355,7 @@ def save(folder: Path, edit: dict) -> dict:
     files, folder_name = _renames(folder, current, clean)
     targets = [f["newFile"] for f in files if f["newFile"] and f["newFile"] != f["file"]]
     if len(set(targets)) != len(targets):
-        raise TagEditError("Two tracks would get the same file name; give them different titles.")
+        raise TagEditError(tr("Two tracks would get the same file name; give them different titles."))
     staying = {f["file"] for f in files if not (f["newFile"] and f["newFile"] != f["file"])}
     moving = {f["file"] for f in files} - staying
     for name in targets:
@@ -356,16 +363,17 @@ def save(folder: Path, edit: dict) -> dict:
         # case only), never one that stays or another file.
         target = folder / name
         if name in staying or (target.exists() and not any(_same(target, folder / m) for m in moving)):
-            raise TagEditError(f"A file named '{name}' is already there.")
+            raise TagEditError(tr("A file named “{name}” is already there.", name=name))
     new_folder = folder.parent / folder_name if folder_name and folder_name != folder.name else folder
     if new_folder != folder and new_folder.exists() and not _same(new_folder, folder):
-        raise TagEditError(f"A folder named '{new_folder.name}' is already there; choose another album name.")
+        raise TagEditError(tr("A folder named “{name}” is already there; choose another album name.",
+                              name=new_folder.name))
     sidecars = _sidecars(folder, current["album"], clean["album"]) if new_folder != folder else []
     _too_long(_new_names(files, folder_name) + [target.name for _, target in sidecars])
 
     for path in _editable(folder):
         if not os.access(path, os.W_OK):
-            raise TagEditError(f"{path.name} cannot be written.")
+            raise TagEditError(tr("{file} cannot be written.", file=path.name))
 
     # The names first: a rename that follows the tags cannot be tried again,
     # as the next save finds the title unchanged. Through temporary names:
@@ -380,7 +388,7 @@ def save(folder: Path, edit: dict) -> dict:
         for i, entry in enumerate(moving):
             _move(folder / f".cdport-rename-{i}{Path(entry['file']).suffix}", folder / entry["newFile"], done)
     except OSError as exc:
-        raise TagEditError(f"Renaming the files failed ({exc}); nothing was saved.{_undo(done)}") from exc
+        raise TagEditError(tr("Renaming the files failed ({reason}); nothing was saved.", reason=exc) + _undo(done)) from exc
     renamed = [[entry["file"], entry["newFile"]] for entry in moving]
     try:
         if renamed:
@@ -394,7 +402,7 @@ def save(folder: Path, edit: dict) -> dict:
                     folder_renamed.append([side.name, target.name])
                 _rename(folder, new_folder, done)
             except OSError as exc:
-                raise TagEditError(f"Renaming the folder failed ({exc}); nothing was saved.") from exc
+                raise TagEditError(tr("Renaming the folder failed ({reason}); nothing was saved.", reason=exc)) from exc
         album_changed = {k: clean[k] != current[k] or k in current["differing"] for k in _ALBUM_FIELDS}
         changed = 0
         for entry, old, new in zip(files, current["tracks"], clean["tracks"]):
@@ -438,7 +446,8 @@ def save(folder: Path, edit: dict) -> dict:
                 try:
                     audio.save()
                 except audiotags.TagError as exc:  # named as before the save, as its renames go back
-                    raise TagEditError(f"Could not write {entry['file']}: {exc.__cause__ or exc}") from exc
+                    raise TagEditError(tr("Could not write {file}: {reason}", file=entry["file"],
+                                          reason=exc.__cause__ or exc)) from exc
                 changed += 1
 
     except TagEditError as exc:
@@ -478,7 +487,7 @@ def _undo(done: list[tuple[Path, Path]]) -> str:
             target.rename(source)
         except OSError:
             stuck.append(target.name)
-    return f" These could not be renamed back: {', '.join(stuck)}." if stuck else ""
+    return " " + tr("These could not be renamed back: {files}.", files=", ".join(stuck)) if stuck else ""
 
 
 def _put_back(folder: Path, done: list[tuple[Path, Path]], renamed: list[list[str]]) -> str:
@@ -511,4 +520,5 @@ def _follow_in_cue_sheets(folder: Path, renamed: dict[str, str]) -> None:
         try:
             sheet.write_text("".join(lines), encoding="utf-8")
         except OSError as exc:
-            raise TagEditError(f"{sheet.name} could not be updated ({exc}); nothing was saved.") from exc
+            raise TagEditError(tr("{file} could not be updated ({reason}); nothing was saved.", file=sheet.name,
+                                  reason=exc)) from exc
