@@ -47,6 +47,8 @@ Silverblue, Bluefin and other image-based systems* under its installation.
   release is fixed with a new version.
 - **Commit messages**: English; a subject of at most 72 characters saying what changed; a body
   wrapped at 72 saying why and what was verified. Written directly, no draft files.
+  How commits are cut, and how long a body is: [docs/COMMITS.md](docs/COMMITS.md); read it before
+  committing.
 - **Before pushing**, check the diff for personal data: the owner's name, home paths, file and
   folder names or contents from the owner's libraries, details of the owner's machine. Those
   belong in `CLAUDE.local.md`.
@@ -131,7 +133,8 @@ cdport/
   translations/de.po  The German texts (package data)
 tools/translations.py Keeps translations/*.po in step with the source and checks them (lyrembed's,
                       pointed at cdport)
-docs/                 RIPPING, CONFIGURATION, INTERFACES (for users), DOCUMENTATION (how to write)
+docs/                 RIPPING, CONFIGURATION, INTERFACES (for users), DOCUMENTATION (how to write),
+                       COMMITS (how to write commits)
 tests/                test_cdport.py; data/: 50 ms of silence in four formats
 config.example.json   Generated from config.py (see Conventions)
 ```
