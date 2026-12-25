@@ -6303,3 +6303,19 @@ def test_an_album_waiting_for_lyrics_stays_listed_when_its_folder_is_renamed(nas
     with pytest.raises(KeyboardInterrupt):
         app.edit_tags_only(nas.session, folder)
     assert state.waiting_for_lyrics(work) == [renamed]
+
+
+def test_a_rip_moved_outside_the_library_gets_its_lyrics_here(nas, tmp_path, monkeypatch, capsys):
+    session, elsewhere = nas.session, tmp_path / "usb"
+    elsewhere.mkdir()
+    session.lyrembed = "lyrembed"
+    ran = []
+    monkeypatch.setattr(app, "run_lyrics", lambda session, album, mode, romanize, server:
+                        ran.append((album.folder, server)) or _embed_lyrics(album.folder) or 0)
+    album = state.load(nas.album)
+    album.mark("tags")
+    feed_input(monkeypatch, ["e", str(elsewhere / "Album"), "", "", ""])
+    assert app.finish_step(session, album)
+    assert ran == [(nas.album, None)]     # the one on this computer, still in the rip folder
+    assert "lyrics" in album.done and album.folder == elsewhere / "Album" and nas.fake.calls == []
+    assert "is outside the music library" in capsys.readouterr().out

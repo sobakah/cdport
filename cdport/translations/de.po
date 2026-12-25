@@ -1234,6 +1234,10 @@ msgid "Cannot read the album artist: {reason}"
 msgstr "Albumkünstler nicht lesbar: {reason}"
 
 #: app.py
+msgid "The lyrembed on this computer does the lyrics instead."
+msgstr "Das übernimmt lyrembed auf diesem Computer."
+
+#: app.py
 msgid "Library folder: {folder}"
 msgstr "Ordner in der Bibliothek: {folder}"
 
@@ -1282,8 +1286,9 @@ msgid "lyrembed on {server} can't see the rip folder, so no lyrics from it."
 msgstr "lyrembed auf {server} sieht den Rip-Ordner nicht und kann dort keine Liedtexte einbetten."
 
 #: app.py
-msgid "The lyrembed on this computer does the lyrics instead."
-msgstr "Das übernimmt lyrembed auf diesem Computer."
+msgid "{folder} is outside the music library, so no lyrics from lyrembed on {server}."
+msgstr ""
+"{folder} liegt außerhalb der Musikbibliothek, daher keine Liedtexte von lyrembed auf {server}."
 
 #: app.py
 msgid "Move failed: {reason}"

@@ -1810,6 +1810,16 @@ def finish_step(session: Session, album: AlbumState) -> bool:
         ui.warn(tr("Cannot read the album artist: {reason}", reason=exc))
         artist = ""
     target = library.destination(session.library_dir, session.cfg["library_layout"], album.folder, artist)
+
+    def local_lyrics() -> bool:
+        """For an album the server won't see; False when the user stops there."""
+        if session.lyrembed:
+            ui.info(tr("The lyrembed on this computer does the lyrics instead."))
+            if not lyrics_step(session, album, local=True):
+                return False
+            ui.step(5, tr("Finish"))
+        return True
+
     while True:
         exists = target.exists()
         merge = None
@@ -1842,13 +1852,17 @@ def finish_step(session: Session, album: AlbumState) -> bool:
         if answer == "k":
             if waiting:
                 ui.warn(tr("lyrembed on {server} can't see the rip folder, so no lyrics from it.", server=server.address))
-                if session.lyrembed:
-                    ui.info(tr("The lyrembed on this computer does the lyrics instead."))
-                    if not lyrics_step(session, album, local=True):
-                        return False
-                    ui.step(5, tr("Finish"))
+                if not local_lyrics():
+                    return False
             close_album(session, album, False)
             return True
+        if waiting and not _inside(target, session.library_dir):
+            # Before the move: an album stopped here is still found in the rip folder.
+            ui.warn(tr("{folder} is outside the music library, so no lyrics from lyrembed on {server}.",
+                       folder=ui.tilde(target), server=server.address))
+            if not local_lyrics():
+                return False
+            waiting = False
         try:
             if merge:
                 library.merge_disc(merge, target)
