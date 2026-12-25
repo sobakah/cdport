@@ -1,7 +1,10 @@
 # German translation of cdport, worded like lyrembed's and Jewelcase's: "Sie", German quotation
 # marks, a no-break space before an ellipsis that follows a word. Titel (track), Titelname (a track's title),
 # Liedtext (lyrics), CD (disc), Rip-Ordner (rip folder), Musikbibliothek (library), Abschluss (Finish),
-# Werkzeug (tool), Albumkünstler (album artist).
+# Albumkünstler (album artist), MusicBrainz-ID (release ID). Common English words stay: das Release, das Tool,
+# das Log, das Update.
+# Short and plain: menu entries without an article, "(leer: zurück)", "fehlgeschlagen" and "konnte nicht"
+# rather than "gescheitert" and "ließ sich nicht"; cdport is "beendet", a running tool "abgebrochen".
 msgid ""
 msgstr ""
 "Language: de\n"
@@ -14,7 +17,8 @@ msgstr ""
 #: app.py
 msgid "{album} keeps its finished steps; continue it from the start any time."
 msgstr ""
-"{album} behält seine erledigten Schritte; Sie können es jederzeit vom Start aus fortsetzen."
+"{album}: Erledigte Schritte bleiben gespeichert; Sie können jederzeit vom Start aus "
+"weitermachen."
 
 #: app.py
 msgid "--edit-tags needs an album folder."
@@ -22,26 +26,25 @@ msgstr "--edit-tags braucht einen Albumordner."
 
 #: app.py
 msgid "Music library (your rips are moved here at the end)"
-msgstr "Musikbibliothek (Ihre Rips werden am Ende hierher verschoben)"
+msgstr "Musikbibliothek (hierhin kommen fertige Rips)"
 
 #: app.py
 msgid "Rip folder (rips land here first, until they are moved into the library)"
-msgstr "Rip-Ordner (Rips landen zuerst hier, bis sie in die Bibliothek verschoben werden)"
+msgstr "Rip-Ordner (hier liegen Rips, bis sie in die Bibliothek kommen)"
 
 #: app.py
 msgid ""
 "cdport needs to know where to put albums. The answer is saved in {file}; change it there later."
 msgstr ""
-"cdport muss wissen, wohin die Alben kommen. Die Antwort wird in {file} gespeichert; dort lässt "
-"sie sich später ändern."
+"Wohin sollen die Alben? Die Antwort wird in {file} gespeichert und lässt sich dort ändern."
 
 #: app.py
 msgid "Edit the suggestion or press Enter to accept it."
-msgstr "Ändern Sie den Vorschlag, oder übernehmen Sie ihn mit Enter."
+msgstr "Vorschlag ändern oder mit Enter übernehmen."
 
 #: app.py
 msgid "A folder is needed."
-msgstr "Ein Ordner ist nötig."
+msgstr "Bitte geben Sie einen Ordner an."
 
 #: app.py
 msgid "{path} is a file, not a folder."
@@ -52,24 +55,24 @@ msgid ""
 "{path} does not exist; cdport does not create the library. Create or mount it first, or name "
 "another folder."
 msgstr ""
-"{path} gibt es nicht; cdport legt die Bibliothek nicht an. Legen Sie sie erst an oder hängen "
-"Sie sie ein, oder nennen Sie einen anderen Ordner."
+"{path} gibt es nicht, und cdport legt die Bibliothek nicht selbst an. Legen Sie den Ordner an, "
+"hängen Sie ihn ein oder geben Sie einen anderen an."
 
 #: app.py
 msgid "{path} does not exist yet; it is created when needed."
-msgstr "{path} gibt es noch nicht; der Ordner wird angelegt, sobald er gebraucht wird."
+msgstr "{path} gibt es noch nicht; der Ordner wird bei Bedarf angelegt."
 
 #: app.py
 msgid "Saved in {file}."
-msgstr "Gespeichert in {file}."
+msgstr "In {file} gespeichert."
 
 #: app.py
 msgid "Used for this run, but saving failed: {reason}"
-msgstr "Gilt für diesen Lauf, aber das Speichern ist fehlgeschlagen: {reason}"
+msgstr "Gilt nur für dieses Mal, Speichern fehlgeschlagen: {reason}"
 
 #: app.py static/app.js
 msgid "Tools"
-msgstr "Werkzeuge"
+msgstr "Tools"
 
 #: app.py
 msgid "{path} does not start: {reason}"
@@ -77,7 +80,7 @@ msgstr "{path} startet nicht: {reason}"
 
 #: app.py
 msgid "not found: only albums ripped earlier can be continued"
-msgstr "nicht gefunden: nur früher gerippte Alben können fortgesetzt werden"
+msgstr "nicht gefunden: nur bereits gerippte Alben lassen sich fortsetzen"
 
 #: app.py
 msgid "editor"
@@ -97,11 +100,11 @@ msgstr "{editor} nicht gefunden"
 
 #: app.py
 msgid "not found: the lyrics step is disabled"
-msgstr "nicht gefunden: der Liedtext-Schritt ist abgeschaltet"
+msgstr "nicht gefunden: keine Liedtexte möglich"
 
 #: app.py
 msgid "To install: {command}"
-msgstr "Zum Installieren: {command}"
+msgstr "Installieren: {command}"
 
 #: app.py
 msgid "Rips"
@@ -109,7 +112,7 @@ msgstr "Rips"
 
 #: app.py
 msgid "- (asked at the first rip)"
-msgstr "– (wird beim ersten Rip gefragt)"
+msgstr "– (wird vor dem ersten Rip abgefragt)"
 
 #: app.py web.py
 msgid "Library"
@@ -122,7 +125,8 @@ msgstr "Hier: {path}, für Alben, die der Server nicht sieht."
 #: app.py
 msgid "The lyrics step tries again; check lyrembed.server and lyrembed.server_key."
 msgstr ""
-"Der Liedtext-Schritt versucht es erneut; prüfen Sie lyrembed.server und lyrembed.server_key."
+"Beim Schritt Liedtexte wird es erneut versucht; prüfen Sie lyrembed.server und "
+"lyrembed.server_key."
 
 #: app.py
 msgid "on {server} ({version})"
@@ -130,7 +134,7 @@ msgstr "auf {server} ({version})"
 
 #: app.py
 msgid "Lyrics after the move into the library, which it sees as {folder}."
-msgstr "Liedtexte nach dem Verschieben in die Bibliothek, die der Server als {folder} sieht."
+msgstr "Liedtexte erst nach dem Verschieben in die Bibliothek (auf dem Server: {folder})."
 
 #: app.py selfupdate.py
 msgid "GitHub didn't answer"
@@ -138,54 +142,54 @@ msgstr "GitHub hat nicht geantwortet"
 
 #: app.py
 msgid "{version}; could not look for a newer one: {reason}"
-msgstr "{version}; konnte nicht nach einer neueren Version suchen: {reason}"
+msgstr "{version}; Suche nach einer neuen Version fehlgeschlagen: {reason}"
 
 #: app.py
 msgid "{version}; still asking GitHub for a newer one"
-msgstr "{version}; GitHub wird noch nach einer neueren Version gefragt"
+msgstr "{version}; Suche nach einer neuen Version läuft noch"
 
 #: app.py
 msgid "{version}, the newest version"
-msgstr "{version}, die neueste Version"
+msgstr "{version} (aktuell)"
 
 #: app.py
 msgid "{new} is available (this is {version})"
-msgstr "{new} ist verfügbar (dies ist {version})"
+msgstr "{new} ist verfügbar (installiert: {version})"
 
 #: app.py
 msgid "What's new: {link}"
-msgstr "Was ist neu: {link}"
+msgstr "Neuerungen: {link}"
 
 #: app.py
 msgid "cdport {version} is installed; starting it again."
-msgstr "cdport {version} ist installiert; es startet neu."
+msgstr "cdport {version} ist installiert und startet neu."
 
 #: app.py
 msgid "To update: {command}"
-msgstr "Zum Aktualisieren: {command}"
+msgstr "Update: {command}"
 
 #: app.py
 msgid "Run it in a terminal, then start cdport again."
-msgstr "Führen Sie es in einem Terminal aus und starten Sie cdport dann neu."
+msgstr "Führen Sie den Befehl in einem Terminal aus und starten Sie cdport neu."
 
 #: app.py
 msgid "Update cdport to {version} now?"
-msgstr "cdport jetzt auf {version} aktualisieren?"
+msgstr "cdport jetzt auf {version} updaten?"
 
 #: app.py
 msgid ""
 "The update did not work (exit code {code}); cdport stays at {version}. To try again: {command}"
 msgstr ""
-"Die Aktualisierung hat nicht geklappt (Exit-Code {code}); cdport bleibt bei {version}. Zum "
-"erneuten Versuch: {command}"
+"Update fehlgeschlagen (Exit-Code {code}); cdport bleibt bei {version}. Erneut versuchen: "
+"{command}"
 
 #: app.py
 msgid "cdport {new} is available (this is {version}). What's new: {link}"
-msgstr "cdport {new} ist verfügbar (dies ist {version}). Was ist neu: {link}"
+msgstr "cdport {new} ist verfügbar (installiert: {version}). Neuerungen: {link}"
 
 #: app.py
 msgid "cdport {version} is installed; the next start uses it."
-msgstr "cdport {version} ist installiert; der nächste Start verwendet es."
+msgstr "cdport {version} ist installiert und wird ab dem nächsten Start verwendet."
 
 #: app.py
 msgid "Install cyanrip now?"
@@ -193,28 +197,27 @@ msgstr "cyanrip jetzt installieren?"
 
 #: app.py
 msgid "Continuing without cyanrip."
-msgstr "Es geht ohne cyanrip weiter."
+msgstr "Weiter ohne cyanrip."
 
 #: app.py
 msgid "Update check skipped: {reason}"
-msgstr "Suche nach Aktualisierungen übersprungen: {reason}"
+msgstr "Update-Prüfung übersprungen: {reason}"
 
 #: app.py
 msgid "Your package manager updates it once the distribution packages the new version."
-msgstr "Ihre Paketverwaltung aktualisiert es, sobald die Distribution die neue Version paketiert."
+msgstr "Das Update kommt über Ihre Paketverwaltung, sobald die Distribution es anbietet."
 
 #: app.py
 msgid "Build the new cyanrip now?"
-msgstr "Das neue cyanrip jetzt bauen?"
+msgstr "Neues cyanrip jetzt bauen?"
 
 #: app.py
 msgid "A rip is running in another cdport ({folder}); leaving it alone."
-msgstr "In einem anderen cdport läuft ein Rip ({folder}); er bleibt unberührt."
+msgstr "In {folder} rippt gerade ein anderes cdport; der Ordner bleibt unangetastet."
 
 #: app.py
 msgid "Found {folder}; cannot tell whether a rip still uses it, so it stays."
-msgstr ""
-"{folder} gefunden; ob ein Rip ihn noch nutzt, lässt sich nicht feststellen, also bleibt er."
+msgstr "{folder} bleibt erhalten, weil unklar ist, ob dort noch ein Rip läuft."
 
 #: app.py
 msgid "Removed the empty folder of an earlier rip: {folder}"
@@ -244,7 +247,7 @@ msgstr "Rippen"
 
 #: app.py
 msgid "Release"
-msgstr "Veröffentlichung"
+msgstr "Release"
 
 #: app.py covertool.py
 msgid "Cover"
@@ -272,12 +275,11 @@ msgstr "die CD in {drive} rippen"
 
 #: app.py
 msgid "rip a disc (cdport waits for one)"
-msgstr "eine CD rippen (cdport wartet auf eine)"
+msgstr "eine CD rippen (cdport wartet, bis eine eingelegt ist)"
 
 #: app.py
 msgid "cyanrip is missing, so ripping is off; step 0 above says how to install it."
-msgstr ""
-"cyanrip fehlt, deshalb ist das Rippen abgeschaltet; Schritt 0 oben sagt, wie man es installiert."
+msgstr "Ohne cyanrip kann cdport nicht rippen; wie Sie es installieren, steht oben bei Schritt 0."
 
 #: app.py
 msgid "continue {album}"
@@ -289,7 +291,7 @@ msgstr "als Nächstes: {step}"
 
 #: app.py
 msgid "open an album folder, to continue with its open steps"
-msgstr "einen Albumordner öffnen, um seine offenen Schritte fortzusetzen"
+msgstr "einen Albumordner öffnen und dort weitermachen"
 
 #: app.py
 msgid "edit the tags of an album folder"
@@ -301,7 +303,7 @@ msgstr "beenden"
 
 #: app.py
 msgid "What next"
-msgstr "Wie geht es weiter"
+msgstr "Was möchten Sie tun"
 
 #: app.py
 msgid "Not a folder: {folder}"
@@ -313,7 +315,7 @@ msgstr "Keine Audiodateien in {folder}"
 
 #: app.py
 msgid "Album folder (empty to go back)"
-msgstr "Albumordner (leer, um zurückzugehen)"
+msgstr "Albumordner (leer: zurück)"
 
 #: app.py static/app.js
 msgid "Disc"
@@ -321,15 +323,15 @@ msgstr "CD"
 
 #: app.py
 msgid "cyanrip is missing, so only an album ripped earlier can be continued."
-msgstr "cyanrip fehlt, deshalb kann nur ein früher geripptes Album fortgesetzt werden."
+msgstr "Ohne cyanrip lassen sich nur bereits gerippte Alben fortsetzen."
 
 #: app.py
 msgid "Disc detection is not available on this platform yet."
-msgstr "Die CD-Erkennung gibt es auf diesem System noch nicht."
+msgstr "Auf diesem System kann cdport noch keine CDs erkennen."
 
 #: app.py
 msgid "What now"
-msgstr "Was nun"
+msgstr "Was möchten Sie tun"
 
 #: app.py
 msgid "rip from {drive}"
@@ -341,11 +343,11 @@ msgstr "vom Standardlaufwerk rippen"
 
 #: app.py
 msgid "back to the start (an album ripped earlier)"
-msgstr "zurück zum Start (ein früher geripptes Album)"
+msgstr "zurück zum Start (bereits geripptes Album öffnen)"
 
 #: app.py
 msgid "{reason}; leaving it alone."
-msgstr "{reason}; es bleibt unberührt."
+msgstr "{reason}; es wird übersprungen."
 
 #: app.py
 msgid "Drive"
@@ -373,7 +375,7 @@ msgstr "erneut prüfen"
 
 #: app.py
 msgid "wait for a disc or a free drive (Ctrl+C to stop waiting)"
-msgstr "auf eine CD oder ein freies Laufwerk warten (Strg+C beendet das Warten)"
+msgstr "auf eine CD oder ein freies Laufwerk warten (abbrechen mit Strg+C)"
 
 #: app.py
 msgid "wait for a disc or a free drive"
@@ -413,7 +415,7 @@ msgstr "Offset {offset}"
 
 #: app.py
 msgid "disc info and MusicBrainz match"
-msgstr "CD-Infos und MusicBrainz-Treffer"
+msgstr "CD-Infos und Treffer bei MusicBrainz"
 
 #: app.py
 msgid ""
@@ -421,7 +423,7 @@ msgid ""
 "folder, and cdport remembers the disc to look its release up later."
 msgstr ""
 "MusicBrainz antwortet nicht. Sie können die CD trotzdem rippen: Das Album bleibt im Rip-Ordner, "
-"und cdport merkt sich die CD, um ihre Veröffentlichung später nachzuschlagen."
+"und das Release lässt sich später auch ohne CD suchen."
 
 #: app.py
 msgid "MusicBrainz knows this disc now."
@@ -429,16 +431,15 @@ msgstr "MusicBrainz kennt diese CD jetzt."
 
 #: app.py
 msgid "MusicBrainz does not know this disc, and cyanrip does not rip it without tags."
-msgstr "MusicBrainz kennt diese CD nicht, und cyanrip rippt sie nicht ohne Tags."
+msgstr "MusicBrainz kennt diese CD nicht, und ohne Tags rippt cyanrip sie nicht."
 
 #: app.py
 msgid "Several MusicBrainz releases have this disc; pick one to see its tags."
-msgstr ""
-"Mehrere MusicBrainz-Veröffentlichungen haben diese CD; wählen Sie eine, um ihre Tags zu sehen."
+msgstr "Zu dieser CD gibt es mehrere Releases. Wählen Sie eines, um seine Tags zu sehen."
 
 #: app.py
 msgid "cyanrip -I exited with code {code}:"
-msgstr "cyanrip -I endete mit Code {code}:"
+msgstr "cyanrip -I endete mit Exit-Code {code}:"
 
 #: app.py
 msgid "see above."
@@ -450,7 +451,7 @@ msgstr "Rip-Einstellungen: {settings}"
 
 #: app.py
 msgid "rip now, and look the release up later"
-msgstr "jetzt rippen und die Veröffentlichung später nachschlagen"
+msgstr "jetzt rippen, Release später suchen"
 
 #: app.py
 msgid "rip"
@@ -458,43 +459,43 @@ msgstr "rippen"
 
 #: app.py
 msgid "ask MusicBrainz again"
-msgstr "MusicBrainz noch einmal fragen"
+msgstr "MusicBrainz erneut fragen"
 
 #: app.py
 msgid "search MusicBrainz for the release (album and artist)"
-msgstr "MusicBrainz nach der Veröffentlichung durchsuchen (Album und Künstler)"
+msgstr "Release bei MusicBrainz suchen (Album und Künstler)"
 
 #: app.py
 msgid "pick a MusicBrainz release (list number, release ID or link)"
-msgstr "eine MusicBrainz-Veröffentlichung wählen (Listennummer, Veröffentlichungs-ID oder Link)"
+msgstr "Release angeben (Listennummer, MusicBrainz-ID oder Link)"
 
 #: app.py
 msgid ""
 "cyanrip {version} takes a MusicBrainz release only for discs MusicBrainz knows ({newer} or "
 "newer: for any disc); type the tags in instead."
 msgstr ""
-"cyanrip {version} nimmt eine MusicBrainz-Veröffentlichung nur für CDs, die MusicBrainz kennt "
-"({newer} oder neuer: für jede CD); geben Sie die Tags stattdessen ein."
+"cyanrip {version} kann Releases nur für CDs verwenden, die MusicBrainz kennt (ab {newer} für "
+"jede CD). Geben Sie die Tags selbst ein."
 
 #: app.py
 msgid "look the disc up on MusicBrainz again (after adding it there)"
-msgstr "die CD erneut bei MusicBrainz nachschlagen (nachdem Sie sie dort hinzugefügt haben)"
+msgstr "CD erneut bei MusicBrainz suchen (nachdem Sie sie dort eingetragen haben)"
 
 #: app.py
 msgid "type in the tags (album, artist, year, track titles)"
-msgstr "die Tags eingeben (Album, Künstler, Jahr, Titelnamen)"
+msgstr "Tags selbst eingeben (Album, Künstler, Jahr, Titelnamen)"
 
 #: app.py
 msgid "rip without MusicBrainz metadata"
-msgstr "ohne MusicBrainz-Metadaten rippen"
+msgstr "ohne Daten von MusicBrainz rippen"
 
 #: app.py
 msgid "rip securely with paranoia instead (about twice as slow)"
-msgstr "stattdessen sicher mit Paranoia rippen (etwa doppelt so langsam)"
+msgstr "lieber sicher rippen, mit Paranoia (dauert etwa doppelt so lange)"
 
 #: app.py
 msgid "rip fast instead (checked with AccurateRip)"
-msgstr "stattdessen schnell rippen (mit AccurateRip geprüft)"
+msgstr "lieber schnell rippen (Prüfung mit AccurateRip)"
 
 #: app.py
 msgid "back to disc detection"
@@ -506,18 +507,17 @@ msgstr "Diese CD rippen"
 
 #: app.py
 msgid "Release number, ID or link (empty to go back)"
-msgstr "Listennummer, ID oder Link der Veröffentlichung (leer, um zurückzugehen)"
+msgstr "Listennummer, MusicBrainz-ID oder Link (leer: zurück)"
 
 #: app.py
 msgid "That is neither a list number nor a MusicBrainz release ID or link."
-msgstr ""
-"Das ist weder eine Listennummer noch eine ID oder ein Link einer MusicBrainz-Veröffentlichung."
+msgstr "Bitte geben Sie eine Listennummer, eine MusicBrainz-ID oder einen Link ein."
 
 #: app.py
 msgid ""
 "AccurateRip doesn't answer, so a fast rip could not be checked: ripping securely with paranoia."
 msgstr ""
-"AccurateRip antwortet nicht, ein schneller Rip ließe sich also nicht prüfen: Es wird sicher mit "
+"AccurateRip antwortet nicht und kann einen schnellen Rip nicht prüfen. Daher wird sicher mit "
 "Paranoia gerippt."
 
 #: app.py
@@ -525,8 +525,8 @@ msgid ""
 "This disc is not in the AccurateRip database, so a fast rip could not be checked: ripping "
 "securely with paranoia."
 msgstr ""
-"Diese CD ist nicht in der AccurateRip-Datenbank, ein schneller Rip ließe sich also nicht "
-"prüfen: es wird sicher mit Paranoia gerippt."
+"AccurateRip kennt diese CD nicht und kann einen schnellen Rip nicht prüfen. Daher wird sicher "
+"mit Paranoia gerippt."
 
 #: app.py
 msgid "ripping fast (no paranoia)"
@@ -538,15 +538,15 @@ msgstr "sicheres Rippen (Paranoia)"
 
 #: app.py
 msgid "back to the disc preview, to try again"
-msgstr "zurück zur CD-Vorschau, um es erneut zu versuchen"
+msgstr "zurück zur CD-Vorschau und erneut versuchen"
 
 #: app.py
 msgid "rip without the cover cyanrip downloads (the cover step comes after the rip)"
-msgstr "ohne das Cover rippen, das cyanrip herunterlädt (der Cover-Schritt kommt nach dem Rippen)"
+msgstr "ohne das Cover von cyanrip rippen (der Cover-Schritt folgt nach dem Rip)"
 
 #: app.py
 msgid "Then"
-msgstr "Dann"
+msgstr "Wie weiter"
 
 #: app.py
 msgid "Ripped to {folder}"
@@ -554,23 +554,23 @@ msgstr "Gerippt nach {folder}"
 
 #: app.py
 msgid "cyanrip also left files in {folder}; check them."
-msgstr "cyanrip hat außerdem Dateien in {folder} hinterlassen; sehen Sie sie sich an."
+msgstr "cyanrip hat weitere Dateien in {folder} hinterlassen; bitte prüfen."
 
 #: app.py
 msgid "To add this disc to MusicBrainz later: {link}"
-msgstr "Um diese CD später bei MusicBrainz hinzuzufügen: {link}"
+msgstr "CD später bei MusicBrainz eintragen: {link}"
 
 #: app.py
 msgid "Cannot read the rip log: {reason}"
-msgstr "Das Rip-Protokoll ist nicht lesbar: {reason}"
+msgstr "Rip-Log nicht lesbar: {reason}"
 
 #: app.py
 msgid ""
 "The rip log says nothing about AccurateRip, so the fast rip is unchecked. Rip the disc again "
 "with p (secure) if in doubt."
 msgstr ""
-"Das Rip-Protokoll sagt nichts über AccurateRip, der schnelle Rip ist also ungeprüft. Rippen Sie "
-"die CD im Zweifel mit p (sicher) erneut."
+"Im Rip-Log steht nichts von AccurateRip, der schnelle Rip ist also ungeprüft. Im Zweifel rippen "
+"Sie die CD noch einmal mit p (sicher)."
 
 #: app.py
 msgid "AccurateRip confirms the {n} track."
@@ -581,20 +581,20 @@ msgstr[1] "AccurateRip bestätigt alle {n} Titel."
 #: app.py
 msgid "AccurateRip does not confirm track {tracks}; ripping it again securely."
 msgid_plural "AccurateRip does not confirm tracks {tracks}; ripping them again securely."
-msgstr[0] "AccurateRip bestätigt Titel {tracks} nicht; er wird sicher neu gerippt."
-msgstr[1] "AccurateRip bestätigt die Titel {tracks} nicht; sie werden sicher neu gerippt."
+msgstr[0] "AccurateRip bestätigt Titel {tracks} nicht; er wird noch einmal sicher gerippt."
+msgstr[1] "AccurateRip bestätigt die Titel {tracks} nicht; sie werden noch einmal sicher gerippt."
 
 #: app.py
 msgid "secure re-rip of track {tracks}"
 msgid_plural "secure re-rip of tracks {tracks}"
-msgstr[0] "sicheres Neurippen von Titel {tracks}"
-msgstr[1] "sicheres Neurippen der Titel {tracks}"
+msgstr[0] "Titel {tracks} noch einmal sicher rippen"
+msgstr[1] "Titel {tracks} noch einmal sicher rippen"
 
 #: app.py
 msgid "The fast-ripped track {tracks} stays, unconfirmed."
 msgid_plural "The fast-ripped tracks {tracks} stay, unconfirmed."
-msgstr[0] "Der schnell gerippte Titel {tracks} bleibt, unbestätigt."
-msgstr[1] "Die schnell gerippten Titel {tracks} bleiben, unbestätigt."
+msgstr[0] "Titel {tracks} bleibt als schneller Rip, unbestätigt."
+msgstr[1] "Die Titel {tracks} bleiben als schnelle Rips, unbestätigt."
 
 #: app.py
 msgid "Replaced {n} track with the secure rip."
@@ -605,8 +605,8 @@ msgstr[1] "{n} Titel durch den sicheren Rip ersetzt."
 #: app.py
 msgid "The secure re-rip also left files that do not belong to the album in {folder}; check them."
 msgstr ""
-"Das sichere Neurippen hat außerdem Dateien in {folder} hinterlassen, die nicht zum Album "
-"gehören; sehen Sie sie sich an."
+"Beim sicheren Rippen sind Dateien in {folder} übrig geblieben, die nicht zum Album gehören; "
+"bitte prüfen."
 
 #: app.py
 msgid ""
@@ -616,17 +616,15 @@ msgid_plural ""
 "AccurateRip does not confirm tracks {tracks} after the secure rip either: a pressing "
 "AccurateRip does not know, or a damaged disc. The secure rip is kept; its log says more."
 msgstr[0] ""
-"AccurateRip bestätigt Titel {tracks} auch nach dem sicheren Rip nicht: eine Pressung, die "
-"AccurateRip nicht kennt, oder eine beschädigte CD. Der sichere Rip bleibt; sein Protokoll sagt "
-"mehr."
+"AccurateRip bestätigt Titel {tracks} auch nach dem sicheren Rip nicht. Entweder kennt es diese "
+"Pressung nicht, oder die CD ist beschädigt. Der sichere Rip bleibt; mehr steht im Log."
 msgstr[1] ""
-"AccurateRip bestätigt die Titel {tracks} auch nach dem sicheren Rip nicht: eine Pressung, die "
-"AccurateRip nicht kennt, oder eine beschädigte CD. Der sichere Rip bleibt; sein Protokoll sagt "
-"mehr."
+"AccurateRip bestätigt die Titel {tracks} auch nach dem sicheren Rip nicht. Entweder kennt es "
+"diese Pressung nicht, oder die CD ist beschädigt. Der sichere Rip bleibt; mehr steht im Log."
 
 #: app.py
 msgid "AccurateRip now confirms every track."
-msgstr "AccurateRip bestätigt jetzt jeden Titel."
+msgstr "AccurateRip bestätigt jetzt alle Titel."
 
 #: app.py
 msgid "No ISRC for this file: {reason}"
@@ -634,25 +632,23 @@ msgstr "Keine ISRC für diese Datei: {reason}"
 
 #: app.py
 msgid "Looking up the tracks' ISRCs on MusicBrainz…"
-msgstr "Die ISRCs der Titel werden bei MusicBrainz nachgeschlagen …"
+msgstr "ISRCs werden bei MusicBrainz gesucht …"
 
 #: app.py
 msgid ""
 "MusicBrainz is limiting requests (MusicBrainz Picard working at the same time counts too); "
 "asking again in {seconds} s…"
 msgstr ""
-"MusicBrainz begrenzt gerade die Anfragen (auch ein gleichzeitig arbeitendes MusicBrainz Picard "
-"zählt dazu); neue Anfrage in {seconds} s …"
+"MusicBrainz begrenzt gerade die Anfragen (auch die eines laufenden Picard zählen); neuer "
+"Versuch in {seconds} s …"
 
 #: app.py
 msgid "MusicBrainz does not have the release {release} (any more), so the tracks get no ISRCs."
-msgstr ""
-"MusicBrainz hat die Veröffentlichung {release} nicht (mehr), die Titel bekommen also keine "
-"ISRCs."
+msgstr "MusicBrainz kennt das Release {release} nicht (mehr); die Titel bekommen keine ISRCs."
 
 #: app.py
 msgid "Cannot look up ISRCs on MusicBrainz, so the tracks get none: {reason}"
-msgstr "ISRCs lassen sich nicht bei MusicBrainz nachschlagen, die Titel bekommen keine: {reason}"
+msgstr "ISRC-Suche bei MusicBrainz fehlgeschlagen, die Titel bekommen keine: {reason}"
 
 #: app.py
 msgid "No ISRC written: {reason}"
@@ -661,8 +657,8 @@ msgstr "Keine ISRC geschrieben: {reason}"
 #: app.py
 msgid "Added ISRCs from MusicBrainz to {n} track."
 msgid_plural "Added ISRCs from MusicBrainz to {n} tracks."
-msgstr[0] "ISRCs von MusicBrainz zu {n} Titel hinzugefügt."
-msgstr[1] "ISRCs von MusicBrainz zu {n} Titeln hinzugefügt."
+msgstr[0] "{n} Titel hat ISRCs von MusicBrainz bekommen."
+msgstr[1] "{n} Titel haben ISRCs von MusicBrainz bekommen."
 
 #: app.py
 msgid "MusicBrainz has no ISRC for {n} track."
@@ -675,37 +671,32 @@ msgid ""
 "No ISRC for {files}: no track of the MusicBrainz release has that recording, or disc, number "
 "and title."
 msgstr ""
-"Keine ISRC für {files}: kein Titel der MusicBrainz-Veröffentlichung hat diese Aufnahme oder "
-"diese CD-Nummer, Titelnummer und diesen Titelnamen."
+"Keine ISRC für {files}: Kein Titel bei MusicBrainz passt nach Aufnahme oder nach CD, Nummer und "
+"Name."
 
 #: app.py
 msgid "Cannot eject the disc ({reason}); take it out with the drive's button."
-msgstr ""
-"Die CD lässt sich nicht auswerfen ({reason}); nehmen Sie sie mit der Taste des Laufwerks heraus."
+msgstr "Auswerfen fehlgeschlagen ({reason}); nehmen Sie die CD mit der Taste am Laufwerk heraus."
 
 #: app.py
 msgid "MusicBrainz has no release with this disc's ID. To add it (needs a MusicBrainz account):"
-msgstr ""
-"MusicBrainz hat keine Veröffentlichung mit der ID dieser CD. So fügen Sie sie hinzu (dazu "
-"braucht es ein MusicBrainz-Konto):"
+msgstr "MusicBrainz kennt diese CD nicht. So tragen Sie sie ein (mit einem MusicBrainz-Konto):"
 
 #: app.py
 msgid "1. Open this link while logged in:"
-msgstr "1. Öffnen Sie diesen Link, während Sie angemeldet sind:"
+msgstr "1. Melden Sie sich an und öffnen Sie diesen Link:"
 
 #: app.py
 msgid ""
 "2. Search for the release by artist or title. If it is listed, select it (the edition with the "
 "same number of tracks) and attach the disc ID. If it is not, add the release there."
 msgstr ""
-"2. Suchen Sie die Veröffentlichung nach Künstler oder Titel. Steht sie in der Liste, wählen Sie "
-"sie (die Ausgabe mit derselben Zahl an Titeln) und hängen Sie die Disc-ID an. Fehlt sie, fügen "
-"Sie die Veröffentlichung dort hinzu."
+"2. Suchen Sie das Release nach Künstler oder Titel. Wählen Sie die Ausgabe mit gleich vielen "
+"Titeln und ordnen Sie ihr die Disc-ID zu. Fehlt das Release, legen Sie es dort an."
 
 #: app.py
 msgid "3. Enter an edit note (e.g. barcode or catalog number) and submit."
-msgstr ""
-"3. Geben Sie eine Bearbeitungsnotiz ein (etwa Barcode oder Katalognummer) und senden Sie ab."
+msgstr "3. Geben Sie eine Anmerkung ein (etwa Barcode oder Katalognummer) und senden Sie ab."
 
 #: app.py
 msgid ""
@@ -713,13 +704,13 @@ msgid ""
 "an existing release may need up to 7 days of voting; until then, s or m below rips with the "
 "release's tags all the same."
 msgstr ""
-"Sobald MusicBrainz die Disc-ID hat, schlägt l unten die CD erneut nach. Eine Bearbeitung, die "
-"sie an eine vorhandene Veröffentlichung hängt, kann bis zu 7 Tage Abstimmung brauchen; bis "
-"dahin rippen s oder m unten trotzdem mit den Tags der Veröffentlichung."
+"Sobald MusicBrainz die Disc-ID hat, findet l unten die CD. Über die Zuordnung zu einem "
+"vorhandenen Release wird manchmal bis zu 7 Tage abgestimmt; mit s oder m können Sie dessen Tags "
+"schon vorher verwenden."
 
 #: app.py
 msgid "Album title (empty to go back)"
-msgstr "Albumtitel (leer, um zurückzugehen)"
+msgstr "Albumtitel (leer: zurück)"
 
 #: app.py
 msgid "Artist (optional)"
@@ -727,11 +718,11 @@ msgstr "Künstler (optional)"
 
 #: app.py
 msgid "Cannot search MusicBrainz: {reason}"
-msgstr "MusicBrainz lässt sich nicht durchsuchen: {reason}"
+msgstr "Suche bei MusicBrainz fehlgeschlagen: {reason}"
 
 #: app.py
 msgid "MusicBrainz found no such release."
-msgstr "MusicBrainz hat keine solche Veröffentlichung gefunden."
+msgstr "MusicBrainz hat kein passendes Release gefunden."
 
 #: app.py covertool.py
 msgid "none of these"
@@ -739,15 +730,15 @@ msgstr "keine davon"
 
 #: app.py
 msgid "Which release is it"
-msgstr "Welche Veröffentlichung ist es"
+msgstr "Welches Release ist es"
 
 #: app.py
 msgid "same track count as the disc"
-msgstr "so viele Titel wie die CD"
+msgstr "gleich viele Titel wie die CD"
 
 #: app.py
 msgid "Album (empty: no tags of your own)"
-msgstr "Album (leer: keine eigenen Tags)"
+msgstr "Album (leer: ohne eigene Tags)"
 
 #: app.py
 msgid "Album artist"
@@ -759,7 +750,7 @@ msgstr "Jahr oder Datum (optional)"
 
 #: app.py
 msgid "Number of tracks (empty: no track titles)"
-msgstr "Zahl der Titel (leer: keine Titelnamen)"
+msgstr "Anzahl der Titel (leer: ohne Titelnamen)"
 
 #: app.py
 msgid "A track without a title is called “{name}”."
@@ -771,7 +762,7 @@ msgstr "Name von Titel {n}"
 
 #: app.py
 msgid "fast (no paranoia, checked with AccurateRip, mismatches ripped again securely)"
-msgstr "schnell (ohne Paranoia, mit AccurateRip geprüft, Abweichungen werden sicher neu gerippt)"
+msgstr "schnell (ohne Paranoia, Prüfung mit AccurateRip, Abweichungen noch einmal sicher)"
 
 #: app.py
 msgid "secure (paranoia)"
@@ -780,13 +771,13 @@ msgstr "sicher (Paranoia)"
 #: app.py
 msgid "cyanrip needs the drive's read offset before it rips. Once set, it is saved in the config."
 msgstr ""
-"cyanrip braucht den Lese-Offset des Laufwerks, bevor es rippt. Einmal festgelegt, wird er in "
-"den Einstellungen gespeichert."
+"Vor dem Rippen braucht cyanrip den Lese-Offset des Laufwerks. Er wird danach in den "
+"Einstellungen gespeichert."
 
 #: app.py
 msgid "Drives are listed at {link}; one marked [Purged] has no fixed offset and must be measured."
 msgstr ""
-"Laufwerke sind unter {link} aufgeführt; eines mit [Purged] hat keinen festen Offset und muss "
+"Liste der Laufwerke: {link}. Steht dort [Purged], gibt es keinen festen Offset, und er muss "
 "gemessen werden."
 
 #: app.py
@@ -795,7 +786,7 @@ msgstr "Offset"
 
 #: app.py
 msgid "measure it with cyanrip -f (needs a disc that is in the AccurateRip database)"
-msgstr "mit cyanrip -f messen (braucht eine CD, die in der AccurateRip-Datenbank ist)"
+msgstr "mit cyanrip -f messen (mit einer CD, die AccurateRip kennt)"
 
 #: app.py
 msgid "enter it"
@@ -806,8 +797,7 @@ msgid ""
 "use 0 for this rip only (shifted by a few samples, inaudible, but AccurateRip cannot verify the "
 "rip)"
 msgstr ""
-"0 nur für diesen Rip verwenden (um einige Samples verschoben, unhörbar, aber AccurateRip kann "
-"den Rip nicht prüfen)"
+"nur für diesen Rip 0 verwenden (unhörbar verschoben, aber AccurateRip kann den Rip nicht prüfen)"
 
 #: app.py
 msgid "back"
@@ -815,7 +805,7 @@ msgstr "zurück"
 
 #: app.py
 msgid "Offset in samples, e.g. +6 (empty to go back)"
-msgstr "Offset in Samples, z. B. +6 (leer, um zurückzugehen)"
+msgstr "Offset in Samples, z. B. +6 (leer: zurück)"
 
 #: app.py
 msgid "cyanrip could not measure the offset:"
@@ -823,15 +813,15 @@ msgstr "cyanrip konnte den Offset nicht messen:"
 
 #: app.py
 msgid "A widely sold CD is most likely to be in the AccurateRip database."
-msgstr "Eine weit verbreitete CD ist am ehesten in der AccurateRip-Datenbank."
+msgstr "Versuchen Sie es mit einer weit verbreiteten CD; die kennt AccurateRip am ehesten."
 
 #: app.py
 msgid "Offset cyanrip reported (empty to go back)"
-msgstr "Von cyanrip gemeldeter Offset (leer, um zurückzugehen)"
+msgstr "Von cyanrip gemeldeter Offset (leer: zurück)"
 
 #: app.py
 msgid "Drive offset {offset} confirmed by {count} tracks."
-msgstr "Laufwerks-Offset {offset}, bestätigt von {count} Titeln."
+msgstr "{count} Titel bestätigen den Offset {offset}."
 
 #: app.py
 msgid ""
@@ -841,73 +831,71 @@ msgid_plural ""
 "cyanrip found {offset}, but only {n} tracks confirm it; cdport saves an offset on its own from "
 "{minimum} on. Another disc with more tracks in the AccurateRip database gives more certainty."
 msgstr[0] ""
-"cyanrip hat {offset} gefunden, aber nur {n} Titel bestätigt ihn; cdport speichert einen Offset "
-"von selbst erst ab {minimum}. Eine andere CD mit mehr Titeln in der AccurateRip-Datenbank gibt "
-"mehr Sicherheit."
+"cyanrip hat {offset} gemessen, aber nur {n} Titel bestätigt das; von selbst speichert cdport "
+"erst ab {minimum}. Sicherer ist eine CD, von der AccurateRip mehr Titel kennt."
 msgstr[1] ""
-"cyanrip hat {offset} gefunden, aber nur {n} Titel bestätigen ihn; cdport speichert einen Offset "
-"von selbst erst ab {minimum}. Eine andere CD mit mehr Titeln in der AccurateRip-Datenbank gibt "
-"mehr Sicherheit."
+"cyanrip hat {offset} gemessen, aber nur {n} Titel bestätigen das; von selbst speichert cdport "
+"erst ab {minimum}. Sicherer ist eine CD, von der AccurateRip mehr Titel kennt."
 
 #: app.py
 msgid "back to the offset choices"
-msgstr "zurück zur Auswahl des Offsets"
+msgstr "zurück zur Offset-Auswahl"
 
 #: app.py
 msgid "Offset {offset} saved in {file}"
-msgstr "Offset {offset} gespeichert in {file}"
+msgstr "Offset {offset} in {file} gespeichert"
 
 #: app.py
 msgid "Offset {offset} is used for this rip, but saving it failed: {reason}"
-msgstr "Offset {offset} gilt für diesen Rip, aber das Speichern ist fehlgeschlagen: {reason}"
+msgstr "Offset {offset} gilt für diesen Rip, Speichern fehlgeschlagen: {reason}"
 
 #: app.py
 msgid "“{answer}” is not a whole number of samples."
-msgstr "„{answer}“ ist keine ganze Zahl von Samples."
+msgstr "„{answer}“ ist keine ganze Zahl."
 
 #: app.py
 msgid "Looking the disc up on MusicBrainz…"
-msgstr "Die CD wird auf MusicBrainz nachgeschlagen …"
+msgstr "Die CD wird bei MusicBrainz gesucht …"
 
 #: app.py
 msgid "MusicBrainz still doesn't answer: {reason}"
-msgstr "MusicBrainz antwortet noch immer nicht: {reason}"
+msgstr "MusicBrainz antwortet immer noch nicht: {reason}"
 
 #: app.py
 msgid ""
 "MusicBrainz doesn't know this disc. These releases have tracks of about the same length; "
 "compare them with what you have."
 msgstr ""
-"MusicBrainz kennt diese CD nicht. Die Titel dieser Veröffentlichungen sind etwa gleich lang; "
+"MusicBrainz kennt diese CD nicht. Bei diesen Releases sind die Titel etwa gleich lang; "
 "vergleichen Sie sie mit Ihrer CD."
 
 #: app.py
 msgid "MusicBrainz doesn't know this disc. Search for its release."
-msgstr "MusicBrainz kennt diese CD nicht. Suchen Sie nach ihrer Veröffentlichung."
+msgstr "MusicBrainz kennt diese CD nicht. Suchen Sie das Release selbst."
 
 #: app.py
 msgid "enter a MusicBrainz release (ID or link)"
-msgstr "eine MusicBrainz-Veröffentlichung angeben (ID oder Link)"
+msgstr "Release angeben (MusicBrainz-ID oder Link)"
 
 #: app.py
 msgid "look the disc up again"
-msgstr "die CD noch einmal nachschlagen"
+msgstr "CD erneut suchen"
 
 #: app.py
 msgid "go on without a release (type the tags in yourself)"
-msgstr "ohne Veröffentlichung weiter (die Tags selbst eingeben)"
+msgstr "ohne Release weiter (Tags selbst eingeben)"
 
 #: app.py
 msgid "leave the album for later (back to the start)"
-msgstr "das Album für später liegen lassen (zurück zum Start)"
+msgstr "später weitermachen (zurück zum Start)"
 
 #: app.py
 msgid "Release ID or link (empty to go back)"
-msgstr "ID oder Link der Veröffentlichung (leer, um zurückzugehen)"
+msgstr "MusicBrainz-ID oder Link (leer: zurück)"
 
 #: app.py
 msgid "That is not a MusicBrainz release ID or link."
-msgstr "Das ist keine ID und kein Link einer MusicBrainz-Veröffentlichung."
+msgstr "Bitte geben Sie eine MusicBrainz-ID oder einen Link ein."
 
 #: app.py
 msgid "disc {number}"
@@ -915,27 +903,27 @@ msgstr "CD {number}"
 
 #: app.py
 msgid "Which of its discs is it"
-msgstr "Welche ihrer CDs ist es"
+msgstr "Welche CD daraus ist es"
 
 #: app.py
 msgid "MusicBrainz has no release with this ID."
-msgstr "MusicBrainz hat keine Veröffentlichung mit dieser ID."
+msgstr "MusicBrainz hat kein Release mit dieser ID."
 
 #: app.py
 msgid "Cannot get the release from MusicBrainz: {reason}"
-msgstr "Die Veröffentlichung lässt sich nicht von MusicBrainz holen: {reason}"
+msgstr "Das Release konnte nicht von MusicBrainz geladen werden: {reason}"
 
 #: app.py
 msgid "The album did not get the release's tags: {reason}"
-msgstr "Das Album hat die Tags der Veröffentlichung nicht bekommen: {reason}"
+msgstr "Die Tags des Releases konnten nicht übernommen werden: {reason}"
 
 #: app.py
 msgid "Tagged as {release}; the album is now in {folder}"
-msgstr "Mit den Tags von {release} versehen; das Album liegt jetzt in {folder}"
+msgstr "Tags von {release} übernommen; das Album liegt jetzt in {folder}"
 
 #: app.py
 msgid "edit the tags here"
-msgstr "die Tags hier bearbeiten"
+msgstr "Tags hier bearbeiten"
 
 #: app.py
 msgid "open {editor}"
@@ -943,7 +931,7 @@ msgstr "{editor} öffnen"
 
 #: app.py
 msgid "use another editor"
-msgstr "einen anderen Editor verwenden"
+msgstr "anderen Editor verwenden"
 
 #: app.py ui.py static/app.js
 msgid "done"
@@ -951,7 +939,7 @@ msgstr "fertig"
 
 #: app.py
 msgid "continue without editing"
-msgstr "ohne Bearbeiten weiter"
+msgstr "ohne Bearbeitung weiter"
 
 #: app.py
 msgid "continue"
@@ -959,7 +947,7 @@ msgstr "weiter"
 
 #: app.py
 msgid "stop here (continue later)"
-msgstr "hier aufhören (später fortsetzen)"
+msgstr "hier aufhören (später weitermachen)"
 
 #: app.py
 msgid "Editor"
@@ -971,15 +959,15 @@ msgstr "Trotzdem weiter?"
 
 #: app.py
 msgid "Cannot start {editor}: {reason}"
-msgstr "{editor} lässt sich nicht starten: {reason}"
+msgstr "{editor} konnte nicht gestartet werden: {reason}"
 
 #: app.py
 msgid "{editor} failed to start:"
-msgstr "{editor} ist beim Start gescheitert:"
+msgstr "{editor} konnte nicht gestartet werden:"
 
 #: app.py
 msgid "Edit and save in {editor}, then press Enter here"
-msgstr "Bearbeiten und speichern Sie in {editor}, dann drücken Sie hier Enter"
+msgstr "In {editor} bearbeiten und speichern, dann hier Enter drücken"
 
 #: app.py
 msgid "{editor} reported an error:"
@@ -991,47 +979,47 @@ msgstr "Tag-Prüfung übersprungen: {reason}"
 
 #: app.py
 msgid "Every track has an artist and a title."
-msgstr "Jeder Titel hat einen Künstler und einen Titelnamen."
+msgstr "Alle Titel haben einen Künstler und einen Namen."
 
 #: app.py
 msgid "Tracks missing tags that the lyrics search needs:"
-msgstr "Titel, denen Tags für die Liedtextsuche fehlen:"
+msgstr "Diesen Titeln fehlen Tags für die Liedtextsuche:"
 
 #: app.py
 msgid "{file}: no artist or title"
-msgstr "{file}: kein Künstler und kein Titelname"
+msgstr "{file}: Künstler und Titelname fehlen"
 
 #: app.py
 msgid "{file}: no artist"
-msgstr "{file}: kein Künstler"
+msgstr "{file}: Künstler fehlt"
 
 #: app.py
 msgid "{file}: no title"
-msgstr "{file}: kein Titelname"
+msgstr "{file}: Titelname fehlt"
 
 #: app.py
 msgid ""
 "A track with an album artist but no artist is found when lyrembed's "
 "settings.prefer_album_artist is true."
 msgstr ""
-"Ein Titel mit Albumkünstler, aber ohne Künstler wird gefunden, wenn lyrembeds "
-"settings.prefer_album_artist true ist."
+"Titel, die nur einen Albumkünstler haben, findet lyrembed, wenn settings.prefer_album_artist "
+"dort true ist."
 
 #: app.py
 msgid ""
 "lyrembed runs on {server}, which sees only the music library: the lyrics come after the album "
 "is moved there (Finish)."
 msgstr ""
-"lyrembed läuft auf {server}, der nur die Musikbibliothek sieht: die Liedtexte kommen, nachdem "
-"das Album dorthin verschoben ist (Abschluss)."
+"lyrembed auf {server} sieht nur die Musikbibliothek. Die Liedtexte folgen, sobald das Album "
+"dort liegt (Abschluss)."
 
 #: app.py
 msgid ""
 "lyrembed on {server} sees only the music library; this album is outside it, so the lyrembed on "
 "this computer does its lyrics."
 msgstr ""
-"lyrembed auf {server} sieht nur die Musikbibliothek; dieses Album liegt außerhalb, also macht "
-"das lyrembed auf diesem Computer seine Liedtexte."
+"lyrembed auf {server} sieht nur die Musikbibliothek. Um die Liedtexte dieses Albums kümmert "
+"sich daher lyrembed auf diesem Computer."
 
 #: app.py
 msgid "lyrembed does not start: {reason}"
@@ -1039,7 +1027,7 @@ msgstr "lyrembed startet nicht: {reason}"
 
 #: app.py
 msgid "stop here; repair lyrembed and run cdport again to continue"
-msgstr "hier aufhören; lyrembed reparieren und cdport erneut starten, um fortzusetzen"
+msgstr "hier aufhören (lyrembed reparieren, dann cdport erneut starten)"
 
 #: app.py
 msgid "skip lyrics for this album"
@@ -1047,29 +1035,29 @@ msgstr "Liedtexte für dieses Album überspringen"
 
 #: app.py
 msgid "lyrembed is not installed, skipping. To install: {command}"
-msgstr "lyrembed ist nicht installiert, wird übersprungen. Zum Installieren: {command}"
+msgstr "lyrembed fehlt, die Liedtexte werden übersprungen. Installieren: {command}"
 
 #: app.py
 msgid ""
 "lyrembed only handles FLAC, MP3, Ogg, Opus and M4A files, and this album has none; skipping "
 "lyrics."
 msgstr ""
-"lyrembed bearbeitet nur FLAC-, MP3-, Ogg-, Opus- und M4A-Dateien, und dieses Album hat keine; "
-"die Liedtexte werden übersprungen."
+"lyrembed unterstützt nur FLAC, MP3, Ogg, Opus und M4A, und dieses Album hat keine solchen "
+"Dateien; die Liedtexte werden übersprungen."
 
 #: app.py
 msgid "lyrembed leaves {n} file in another format alone."
 msgid_plural "lyrembed leaves {n} files in other formats alone."
-msgstr[0] "lyrembed lässt {n} Datei in einem anderen Format unberührt."
-msgstr[1] "lyrembed lässt {n} Dateien in anderen Formaten unberührt."
+msgstr[0] "{n} Datei in einem anderen Format lässt lyrembed aus."
+msgstr[1] "{n} Dateien in anderen Formaten lässt lyrembed aus."
 
 #: app.py
 msgid "automatic: embed confident matches, no questions"
-msgstr "automatisch: sichere Treffer einbetten, ohne Rückfragen"
+msgstr "automatisch: sichere Treffer ohne Rückfrage einbetten"
 
 #: app.py
 msgid "interactive: choose for each track on lyrembed's page in the browser"
-msgstr "interaktiv: für jeden Titel auf lyrembeds Seite im Browser wählen"
+msgstr "interaktiv: für jeden Titel selbst wählen, auf lyrembeds Seite im Browser"
 
 #: app.py
 msgid "skip"
@@ -1077,23 +1065,23 @@ msgstr "überspringen"
 
 #: app.py
 msgid "lyrembed could not read or write some files (see its output above)."
-msgstr "lyrembed konnte einige Dateien nicht lesen oder schreiben (siehe seine Ausgabe oben)."
+msgstr "lyrembed konnte einige Dateien nicht lesen oder schreiben (siehe Ausgabe oben)."
 
 #: app.py
 msgid "it could not use the folder"
-msgstr "es konnte den Ordner nicht verwenden"
+msgstr "der Ordner ist nicht verwendbar"
 
 #: app.py
 msgid "it could not be started (see above)"
-msgstr "es ließ sich nicht starten (siehe oben)"
+msgstr "es konnte nicht gestartet werden (siehe oben)"
 
 #: app.py
 msgid "the server did not do it (see above)"
-msgstr "der Server hat es nicht erledigt (siehe oben)"
+msgstr "Fehler auf dem Server (siehe oben)"
 
 #: app.py
 msgid "lyrembed failed: {reason}."
-msgstr "lyrembed ist gescheitert: {reason}."
+msgstr "lyrembed ist fehlgeschlagen: {reason}."
 
 #: app.py disc.py ui.py static/app.js
 msgid "exit code {code}"
@@ -1113,15 +1101,15 @@ msgstr "lyrembed auf dem Server hört nach dem aktuellen Titel auf."
 
 #: app.py
 msgid "Could not stop the run on the server: {reason}"
-msgstr "Der Lauf auf dem Server ließ sich nicht anhalten: {reason}"
+msgstr "lyrembed auf dem Server konnte nicht angehalten werden: {reason}"
 
 #: app.py
 msgid ""
 "This tab now switches to lyrembed's page on the server, with the album. When you're done there, "
 "“{button}” brings you back here."
 msgstr ""
-"Dieser Tab wechselt jetzt zu lyrembeds Seite auf dem Server, mit dem Album. Wenn Sie dort "
-"fertig sind, bringt Sie „{button}“ hierher zurück."
+"Dieser Tab öffnet jetzt das Album auf lyrembeds Seite auf dem Server. Mit „{button}“ kommen Sie "
+"danach hierher zurück."
 
 #: app.py
 msgid "Done – back to cdport"
@@ -1129,7 +1117,7 @@ msgstr "Fertig – zurück zu cdport"
 
 #: app.py
 msgid "{server}: the album's page"
-msgstr "{server}: die Seite des Albums"
+msgstr "{server}: Seite des Albums"
 
 #: app.py
 msgid "The album on lyrembed's page: {link}"
@@ -1137,19 +1125,19 @@ msgstr "Das Album auf lyrembeds Seite: {link}"
 
 #: app.py
 msgid "The album on lyrembed's page: {link} (open it in your browser)"
-msgstr "Das Album auf lyrembeds Seite: {link} (öffnen Sie es in Ihrem Browser)"
+msgstr "Das Album auf lyrembeds Seite: {link} (bitte im Browser öffnen)"
 
 #: app.py
 msgid "Choose the lyrics there, then press Enter here"
-msgstr "Wählen Sie die Liedtexte dort, dann drücken Sie hier Enter"
+msgstr "Dort die Liedtexte wählen, dann hier Enter drücken"
 
 #: app.py
 msgid "Cannot check which tracks got lyrics: {reason}"
-msgstr "Es lässt sich nicht prüfen, welche Titel Liedtexte bekommen haben: {reason}"
+msgstr "Es konnte nicht geprüft werden, welche Titel Liedtexte haben: {reason}"
 
 #: app.py
 msgid "Every track has lyrics ({count})."
-msgstr "Jeder Titel hat einen Liedtext ({count})."
+msgstr "Alle Titel haben Liedtexte ({count})."
 
 #: app.py
 msgid "{n} of {total} tracks has no lyrics:"
@@ -1159,15 +1147,15 @@ msgstr[1] "{n} von {total} Titeln haben keinen Liedtext:"
 
 #: app.py
 msgid "lyrembed's output above says why. Instrumental tracks stay without lyrics."
-msgstr "lyrembeds Ausgabe oben sagt, warum. Instrumentale Titel bleiben ohne Liedtext."
+msgstr "Den Grund nennt lyrembeds Ausgabe oben. Instrumentalstücke bleiben ohne Liedtext."
 
 #: app.py
 msgid "go through them interactively (its page in the browser shows every track)"
-msgstr "sie interaktiv durchgehen (seine Seite im Browser zeigt jeden Titel)"
+msgstr "interaktiv durchgehen (lyrembeds Seite im Browser zeigt alle Titel)"
 
 #: app.py
 msgid "continue without them"
-msgstr "ohne sie weiter"
+msgstr "ohne diese Liedtexte weiter"
 
 #: app.py
 msgid "Lyrics embedded"
@@ -1175,27 +1163,27 @@ msgstr "Liedtexte eingebettet"
 
 #: app.py
 msgid "check them: open the album on lyrembed's page in the browser"
-msgstr "sie prüfen: das Album auf lyrembeds Seite im Browser öffnen"
+msgstr "prüfen: Album auf lyrembeds Seite im Browser öffnen"
 
 #: app.py
 msgid "lyrembed ended with exit code {code}; the lyrics embedded before stay."
-msgstr "lyrembed endete mit Exit-Code {code}; die zuvor eingebetteten Liedtexte bleiben."
+msgstr "lyrembed endete mit Exit-Code {code}; bereits eingebettete Liedtexte bleiben erhalten."
 
 #: app.py
 msgid ""
 "This tab now switches to lyrembed's page with the album. When you're done there, “{button}” "
 "brings you back here."
 msgstr ""
-"Dieser Tab wechselt jetzt zu lyrembeds Seite mit dem Album. Wenn Sie dort fertig sind, bringt "
-"Sie „{button}“ hierher zurück."
+"Dieser Tab öffnet jetzt das Album auf lyrembeds Seite. Mit „{button}“ kommen Sie danach hierher "
+"zurück."
 
 #: app.py
 msgid ""
 "lyrembed opens the album on its page in your browser. Quit it there, or close the tab, to "
 "continue here."
 msgstr ""
-"lyrembed öffnet das Album auf seiner Seite in Ihrem Browser. Beenden Sie es dort oder schließen "
-"Sie den Tab, um hier fortzufahren."
+"lyrembed öffnet das Album im Browser. Beenden Sie lyrembed dort oder schließen Sie den Tab, "
+"dann geht es hier weiter."
 
 #: app.py
 msgid "Romanize the lyrics"
@@ -1203,27 +1191,27 @@ msgstr "Liedtexte romanisieren"
 
 #: app.py
 msgid "as set in lyrembed (settings.auto_romanize, off unless changed there)"
-msgstr "wie in lyrembed eingestellt (settings.auto_romanize, aus, solange dort nicht geändert)"
+msgstr "wie in lyrembed eingestellt (settings.auto_romanize, standardmäßig aus)"
 
 #: app.py
 msgid "yes: romanized, layout from lyrembed's settings.romanization_layout"
-msgstr "ja: romanisiert, Anordnung nach lyrembeds settings.romanization_layout"
+msgstr "ja, dargestellt nach settings.romanization_layout in lyrembed"
 
 #: app.py
 msgid "no: as found"
-msgstr "nein: wie gefunden"
+msgstr "nein, unverändert lassen"
 
 #: app.py
 msgid "Not done: {step}. Finishing the album skips it."
-msgstr "Nicht erledigt: {step}. Der Abschluss des Albums überspringt es."
+msgstr "Noch offen: {step}. Beim Abschluss wird das übersprungen."
 
 #: app.py
 msgid "Not done: {step} and {other}. Finishing the album skips them."
-msgstr "Nicht erledigt: {step} und {other}. Der Abschluss des Albums überspringt beides."
+msgstr "Noch offen: {step} und {other}. Beim Abschluss wird beides übersprungen."
 
 #: app.py
 msgid "The lyrics follow in the library, from lyrembed on {server}."
-msgstr "Die Liedtexte folgen in der Bibliothek, von lyrembed auf {server}."
+msgstr "Die Liedtexte folgen in der Bibliothek, über lyrembed auf {server}."
 
 #: app.py
 msgid "The album is already in the music library."
@@ -1231,11 +1219,11 @@ msgstr "Das Album ist schon in der Musikbibliothek."
 
 #: app.py
 msgid "The album stays where it is: {folder}"
-msgstr "Das Album bleibt, wo es ist: {folder}"
+msgstr "Das Album bleibt in {folder}"
 
 #: app.py
 msgid "Cannot read the album artist: {reason}"
-msgstr "Der Albumkünstler ist nicht lesbar: {reason}"
+msgstr "Albumkünstler nicht lesbar: {reason}"
 
 #: app.py
 msgid "Library folder: {folder}"
@@ -1243,20 +1231,19 @@ msgstr "Ordner in der Bibliothek: {folder}"
 
 #: app.py
 msgid "The music library {folder} is not there (is it mounted?); cdport does not create it."
-msgstr ""
-"Die Musikbibliothek {folder} ist nicht da (ist sie eingehängt?); cdport legt sie nicht an."
+msgstr "Die Musikbibliothek {folder} ist nicht da (nicht eingehängt?); cdport legt sie nicht an."
 
 #: app.py
 msgid "That folder holds this album, but this disc cannot join it: {reason}"
-msgstr "Dieser Ordner enthält dieses Album, aber diese CD kann nicht hinzukommen: {reason}"
+msgstr "Das Album liegt schon in diesem Ordner, aber diese CD kann nicht dazukommen: {reason}"
 
 #: app.py
 msgid "It holds disc {discs} of this album; this is disc {this}."
-msgstr "Er enthält CD {discs} dieses Albums; dies ist CD {this}."
+msgstr "Dort liegt schon CD {discs} dieses Albums; dies ist CD {this}."
 
 #: app.py
 msgid "That folder already exists; cdport will not overwrite it."
-msgstr "Diesen Ordner gibt es schon; cdport überschreibt ihn nicht."
+msgstr "Diesen Ordner gibt es schon; er wird nicht überschrieben."
 
 #: app.py
 msgid "add disc {discs} to that folder"
@@ -1268,7 +1255,7 @@ msgstr "das Album dorthin verschieben"
 
 #: app.py
 msgid "enter another folder"
-msgstr "einen anderen Ordner eingeben"
+msgstr "anderen Ordner angeben"
 
 #: app.py
 msgid "keep it in the rip folder"
@@ -1284,20 +1271,19 @@ msgstr "Ordner"
 
 #: app.py
 msgid "lyrembed on {server} can't see the rip folder, so no lyrics from it."
-msgstr "lyrembed auf {server} sieht den Rip-Ordner nicht, von dort kommen also keine Liedtexte."
+msgstr "lyrembed auf {server} sieht den Rip-Ordner nicht und kann dort keine Liedtexte einbetten."
 
 #: app.py
 msgid "The lyrembed on this computer does the lyrics instead."
-msgstr "Stattdessen macht das lyrembed auf diesem Computer die Liedtexte."
+msgstr "Das übernimmt lyrembed auf diesem Computer."
 
 #: app.py
 msgid "Move failed: {reason}"
-msgstr "Verschieben gescheitert: {reason}"
+msgstr "Verschieben fehlgeschlagen: {reason}"
 
 #: app.py
 msgid "{folder} stayed in the rip folder ({reason}); the disc's files are in the library."
-msgstr ""
-"{folder} ist im Rip-Ordner geblieben ({reason}); die Dateien der CD sind in der Bibliothek."
+msgstr "{folder} bleibt im Rip-Ordner ({reason}); die Dateien der CD liegen in der Bibliothek."
 
 #: app.py
 msgid "Added disc {discs} to {folder}"
@@ -1305,11 +1291,11 @@ msgstr "CD {discs} zu {folder} hinzugefügt"
 
 #: app.py
 msgid "Moved to {folder}"
-msgstr "Verschoben nach {folder}"
+msgstr "Nach {folder} verschoben"
 
 #: app.py
 msgid "The rip log stayed in the library folder: {reason}"
-msgstr "Das Rip-Protokoll ist im Ordner in der Bibliothek geblieben: {reason}"
+msgstr "Das Rip-Log bleibt beim Album in der Bibliothek: {reason}"
 
 #: app.py
 msgid "Summary"
@@ -1329,11 +1315,11 @@ msgstr "übersprungen"
 
 #: app.py
 msgid "open: run cdport again to continue"
-msgstr "offen: starten Sie cdport erneut, um fortzusetzen"
+msgstr "offen: cdport erneut starten, um weiterzumachen"
 
 #: app.py
 msgid "Log"
-msgstr "Protokoll"
+msgstr "Log"
 
 #: audiotags.py lyrics.py tags.py
 msgid "the Python package 'mutagen' is not installed"
@@ -1349,23 +1335,23 @@ msgstr "{file} ist keine FLAC-, MP3-, Ogg-, Opus- oder M4A-Datei, die cdport tag
 
 #: audiotags.py
 msgid "M4A files take only numbers as track numbers, like 3 or 3/12."
-msgstr "M4A-Dateien nehmen als Titelnummer nur Zahlen, wie 3 oder 3/12."
+msgstr "In M4A-Dateien muss die Titelnummer eine Zahl sein, z. B. 3 oder 3/12."
 
 #: audiotags.py
 msgid "M4A files take only numbers as disc numbers, like 3 or 3/12."
-msgstr "M4A-Dateien nehmen als CD-Nummer nur Zahlen, wie 3 oder 3/12."
+msgstr "In M4A-Dateien muss die CD-Nummer eine Zahl sein, z. B. 3 oder 3/12."
 
 #: audiotags.py
 msgid "MP3 files take a date only as 2024, 2024-05 or 2024-05-17."
-msgstr "MP3-Dateien nehmen ein Datum nur als 2024, 2024-05 oder 2024-05-17."
+msgstr "In MP3-Dateien muss ein Datum so aussehen: 2024, 2024-05 oder 2024-05-17."
 
 #: audiotags.py
 msgid "MP3 files take {tag} only as 2024, 2024-05 or 2024-05-17."
-msgstr "MP3-Dateien nehmen {tag} nur als 2024, 2024-05 oder 2024-05-17."
+msgstr "In MP3-Dateien muss {tag} so aussehen: 2024, 2024-05 oder 2024-05-17."
 
 #: audiotags.py install.py tageditor.py
 msgid "Could not write {file}: {reason}"
-msgstr "{file} ließ sich nicht schreiben: {reason}"
+msgstr "{file} konnte nicht geschrieben werden: {reason}"
 
 #: audiotags.py
 msgid "{file} has no tag {tag}."
@@ -1373,7 +1359,7 @@ msgstr "{file} hat kein Tag {tag}."
 
 #: cli.py
 msgid "Could not start the new cdport ({reason}); start it again yourself."
-msgstr "Das neue cdport ließ sich nicht starten ({reason}); starten Sie es selbst neu."
+msgstr "Das neue cdport konnte nicht gestartet werden ({reason}); bitte starten Sie es selbst."
 
 #: cli.py
 msgid "Warning: {message}"
@@ -1381,7 +1367,7 @@ msgstr "Warnung: {message}"
 
 #: cli.py
 msgid "Added cdport to the app menu: {file}"
-msgstr "cdport zum App-Menü hinzugefügt: {file}"
+msgstr "cdport steht jetzt im App-Menü: {file}"
 
 #: cli.py
 msgid "cdimport's old entry is still there: {file}"
@@ -1389,12 +1375,12 @@ msgstr "Der alte Eintrag von cdimport ist noch da: {file}"
 
 #: cli.py
 msgid "It starts: {command}"
-msgstr "Gestartet wird: {command}"
+msgstr "Startbefehl: {command}"
 
 #: cli.py
 msgid "Run this again after installing cdport elsewhere (pipx, another checkout)."
 msgstr ""
-"Führen Sie dies erneut aus, wenn Sie cdport anderswo installiert haben (pipx, ein anderer "
+"Führen Sie dies erneut aus, wenn Sie cdport an einem anderen Ort installieren (pipx, anderer "
 "Checkout)."
 
 #: cli.py
@@ -1407,12 +1393,12 @@ msgstr "Es gab keinen Eintrag im App-Menü."
 
 #: cli.py
 msgid "The session bus starts cdport for {name}: {file}"
-msgstr "Der Sitzungsbus startet cdport für {name}: {file}"
+msgstr "D-Bus startet cdport für {name}: {file}"
 
 #: cli.py
 msgid "Could not tell the bus to read it ({reason}); it does at the next login."
 msgstr ""
-"Der Bus ließ sich nicht auffordern, sie zu lesen ({reason}); er tut es bei der nächsten "
+"Die Datei konnte nicht sofort eingelesen werden ({reason}); das geschieht bei der nächsten "
 "Anmeldung."
 
 #: cli.py
@@ -1421,46 +1407,45 @@ msgstr "Es gab keine D-Bus-Dienstdatei."
 
 #: cli.py
 msgid "Could not write the D-Bus service file: {reason}"
-msgstr "Die D-Bus-Dienstdatei ließ sich nicht schreiben: {reason}"
+msgstr "Die D-Bus-Dienstdatei konnte nicht geschrieben werden: {reason}"
 
 #: cli.py
 msgid "Could not remove the D-Bus service file: {reason}"
-msgstr "Die D-Bus-Dienstdatei ließ sich nicht entfernen: {reason}"
+msgstr "Die D-Bus-Dienstdatei konnte nicht entfernt werden: {reason}"
 
 #: cli.py covertool.py
 msgid "Stopped."
-msgstr "Angehalten."
+msgstr "Abgebrochen."
 
 #: cli.py
 msgid "Finished steps are saved. Run cdport again to continue with {album}."
 msgstr ""
-"Erledigte Schritte sind gespeichert. Starten Sie cdport erneut, um mit {album} fortzufahren."
+"Erledigte Schritte sind gespeichert. Starten Sie cdport erneut, um mit {album} weiterzumachen."
 
 #: config.py
 msgid "Could not move your settings from {old} to {new} ({reason}); using them where they are."
 msgstr ""
-"Ihre Einstellungen ließen sich nicht von {old} nach {new} verschieben ({reason}); sie werden "
-"dort verwendet, wo sie sind."
+"Die Einstellungen konnten nicht von {old} nach {new} verschoben werden ({reason}) und bleiben "
+"am alten Ort."
 
 #: config.py
 msgid "cdimport is now cdport: moved your settings from {old} to {new}."
-msgstr ""
-"Aus cdimport ist cdport geworden: Ihre Einstellungen wurden von {old} nach {new} verschoben."
+msgstr "cdimport heißt jetzt cdport. Ihre Einstellungen wurden von {old} nach {new} verschoben."
 
 #: config.py
 msgid ""
 "cdimport is now cdport: moved your settings from {old} to {new}, but could not leave a link at "
 "the old place ({reason}); Jewelcase looks for them there."
 msgstr ""
-"Aus cdimport ist cdport geworden: Ihre Einstellungen wurden von {old} nach {new} verschoben, "
-"aber am alten Ort ließ sich kein Link anlegen ({reason}); Jewelcase sucht sie dort."
+"cdimport heißt jetzt cdport. Ihre Einstellungen wurden von {old} nach {new} verschoben, aber am "
+"alten Ort, wo Jewelcase sie sucht, konnte kein Link angelegt werden ({reason})."
 
 #: config.py
 msgid ""
 "cdimport is now cdport: moved your settings from {old} to {new} (the old place links there)."
 msgstr ""
-"Aus cdimport ist cdport geworden: Ihre Einstellungen wurden von {old} nach {new} verschoben "
-"(der alte Ort verweist dorthin)."
+"cdimport heißt jetzt cdport. Ihre Einstellungen wurden von {old} nach {new} verschoben (mit "
+"einem Link am alten Ort)."
 
 #: config.py
 msgid "unknown setting '{setting}'"
@@ -1488,15 +1473,15 @@ msgstr "„cyanrip.mode“ muss \"fast\" oder \"secure\" sein"
 
 #: config.py
 msgid "'language' must be one of {choices}"
-msgstr "„language“ muss eines von {choices} sein"
+msgstr "„language“ muss einer dieser Werte sein: {choices}"
 
 #: config.py
 msgid "'lyrics_mode' must be one of {choices}"
-msgstr "„lyrics_mode“ muss eines von {choices} sein"
+msgstr "„lyrics_mode“ muss einer dieser Werte sein: {choices}"
 
 #: config.py
 msgid "'{setting}' must be a list of commands, each a list of strings"
-msgstr "„{setting}“ muss eine Liste von Befehlen sein, jeder eine Liste von Zeichenketten"
+msgstr "„{setting}“ muss eine Liste von Befehlen sein, jeder davon eine Liste von Zeichenketten"
 
 #: config.py
 msgid "'{setting}' must be a string"
@@ -1504,15 +1489,15 @@ msgstr "„{setting}“ muss eine Zeichenkette sein"
 
 #: config.py
 msgid "'editor' is '{editor}', which is not in 'editors' (or use \"skip\")"
-msgstr "„editor“ ist „{editor}“, das nicht in „editors“ steht (oder verwenden Sie \"skip\")"
+msgstr "„editor“ ist „{editor}“, steht aber nicht in „editors“ (oder verwenden Sie \"skip\")"
 
 #: config.py
 msgid "'library_layout' may only use {names} ({reason})"
-msgstr "„library_layout“ darf nur {names} verwenden ({reason})"
+msgstr "in „library_layout“ sind nur {names} erlaubt ({reason})"
 
 #: config.py
 msgid "'cyanrip.dir_scheme' must be relative (it is placed in the rip folder)"
-msgstr "„cyanrip.dir_scheme“ muss relativ sein (es liegt im Rip-Ordner)"
+msgstr "„cyanrip.dir_scheme“ muss ein relativer Pfad sein (im Rip-Ordner)"
 
 #: config.py
 msgid "'lyrembed.server' must be an address such as \"https://nas.local:8443\""
@@ -1537,7 +1522,7 @@ msgstr "die oberste Ebene muss ein Objekt sein"
 
 #: config.py
 msgid "cannot read config file {file}: {reason}"
-msgstr "die Einstellungsdatei {file} ist nicht lesbar: {reason}"
+msgstr "Einstellungsdatei {file} nicht lesbar: {reason}"
 
 #: config.py
 msgid "{problem} - using the defaults"
@@ -1549,11 +1534,11 @@ msgstr "Probleme in {file}:"
 
 #: config.py
 msgid "These settings use their defaults; the others apply."
-msgstr "Diese Einstellungen haben ihre Standardwerte; die anderen gelten."
+msgstr "Für diese Einstellungen gelten die Standardwerte; die übrigen werden übernommen."
 
 #: cover.py
 msgid "{address}: HTTP {code} (MusicBrainz is busy; try again later)"
-msgstr "{address}: HTTP {code} (MusicBrainz ist ausgelastet; versuchen Sie es später erneut)"
+msgstr "{address}: HTTP {code} (MusicBrainz ist überlastet; bitte später erneut versuchen)"
 
 #: cover.py
 msgid "unexpected answer from the Cover Art Archive: {reason}"
@@ -1577,7 +1562,7 @@ msgstr "kein Frontcover (nur andere Bilder)"
 
 #: covertool.py
 msgid "No FLAC, MP3, Ogg, Opus or M4A tracks; only those get covers."
-msgstr "Keine FLAC-, MP3-, Ogg-, Opus- oder M4A-Titel; nur sie bekommen Cover."
+msgstr "Keine FLAC-, MP3-, Ogg-, Opus- oder M4A-Titel; nur diese können Cover bekommen."
 
 #: covertool.py
 msgid "Cover check skipped: {reason}"
@@ -1598,12 +1583,12 @@ msgstr "ändern (ersetzt das eingebettete Frontcover und cover.jpg/.png)"
 #: covertool.py
 msgid "No front cover is embedded in {n} track."
 msgid_plural "No front cover is embedded in {n} tracks."
-msgstr[0] "In {n} Titel ist kein Frontcover eingebettet."
-msgstr[1] "In {n} Titeln ist kein Frontcover eingebettet."
+msgstr[0] "{n} Titel hat kein Frontcover."
+msgstr[1] "{n} Titel haben kein Frontcover."
 
 #: covertool.py
 msgid "look for covers again"
-msgstr "noch einmal nach Covern suchen"
+msgstr "erneut nach Covern suchen"
 
 #: covertool.py
 msgid "a picture file of your own (JPEG or PNG)"
@@ -1611,7 +1596,7 @@ msgstr "eine eigene Bilddatei (JPEG oder PNG)"
 
 #: covertool.py
 msgid "keep the current cover"
-msgstr "das aktuelle Cover behalten"
+msgstr "aktuelles Cover behalten"
 
 #: covertool.py
 msgid "go on without a cover"
@@ -1619,7 +1604,7 @@ msgstr "ohne Cover weiter"
 
 #: covertool.py
 msgid "Picture file (empty to go back)"
-msgstr "Bilddatei (leer, um zurückzugehen)"
+msgstr "Bilddatei (leer: zurück)"
 
 #: covertool.py
 msgid "Cover not embedded: {reason}"
@@ -1643,7 +1628,7 @@ msgstr "Auch gespeichert als {file}."
 
 #: covertool.py
 msgid "Cannot show the current cover: {reason}"
-msgstr "Das aktuelle Cover lässt sich nicht zeigen: {reason}"
+msgstr "Das aktuelle Cover kann nicht angezeigt werden: {reason}"
 
 #: covertool.py
 msgid "Current cover: {link}"
@@ -1651,21 +1636,19 @@ msgstr "Aktuelles Cover: {link}"
 
 #: covertool.py
 msgid "The tracks have neither a MusicBrainz release ID nor an album tag to search for."
-msgstr ""
-"Die Titel haben weder eine MusicBrainz-Veröffentlichungs-ID noch ein Album-Tag, nach dem sich "
-"suchen ließe."
+msgstr "Ohne MusicBrainz-ID oder Albumnamen in den Tags kann cdport kein Cover suchen."
 
 #: covertool.py
 msgid "No MusicBrainz release ID in the tags; searching for “{album}” by {artist} …"
-msgstr "Keine MusicBrainz-Veröffentlichungs-ID in den Tags; Suche nach „{album}“ von {artist} …"
+msgstr "Keine MusicBrainz-ID in den Tags; Suche nach „{album}“ von {artist} …"
 
 #: covertool.py
 msgid "No MusicBrainz release ID in the tags; searching for “{album}” …"
-msgstr "Keine MusicBrainz-Veröffentlichungs-ID in den Tags; Suche nach „{album}“ …"
+msgstr "Keine MusicBrainz-ID in den Tags; Suche nach „{album}“ …"
 
 #: covertool.py
 msgid "MusicBrainz found no such album."
-msgstr "MusicBrainz hat kein solches Album gefunden."
+msgstr "MusicBrainz hat kein passendes Album gefunden."
 
 #: covertool.py
 msgid "Which album is it"
@@ -1673,7 +1656,7 @@ msgstr "Welches Album ist es"
 
 #: covertool.py
 msgid "Cannot ask MusicBrainz or the Cover Art Archive: {reason}"
-msgstr "MusicBrainz oder das Cover Art Archive lassen sich nicht fragen: {reason}"
+msgstr "Anfrage bei MusicBrainz oder dem Cover Art Archive fehlgeschlagen: {reason}"
 
 #: covertool.py
 msgid "No audio files found."
@@ -1681,7 +1664,7 @@ msgstr "Keine Audiodateien gefunden."
 
 #: covertool.py
 msgid "No audio files found; add -r to look in subfolders."
-msgstr "Keine Audiodateien gefunden; mit -r wird auch in Unterordnern gesucht."
+msgstr "Keine Audiodateien gefunden; mit -r sucht cdport auch in Unterordnern."
 
 #: desktop.py
 msgid "CD ripper"
@@ -1689,7 +1672,7 @@ msgstr "CD-Ripper"
 
 #: desktop.py
 msgid "Rip an audio CD to a tagged FLAC album with lyrics"
-msgstr "Eine Audio-CD als getaggtes FLAC-Album mit Liedtexten rippen"
+msgstr "Audio-CDs als FLAC-Alben mit Tags und Liedtexten rippen"
 
 #. Translators: words to find cdport with in the app menu's search, each with ";".
 #: desktop.py
@@ -1698,15 +1681,15 @@ msgstr "cd;rip;rippen;ripper;flac;cyanrip;musicbrainz;liedtexte;lyrics;"
 
 #: desktop.py
 msgid "App-menu entries are written for Linux and BSD desktops only."
-msgstr "App-Menü-Einträge werden nur für Linux- und BSD-Desktops geschrieben."
+msgstr "Einträge im App-Menü gibt es nur unter Linux und BSD."
 
 #: desktop.py
 msgid "Could not write the app-menu entry: {reason}"
-msgstr "Der App-Menü-Eintrag ließ sich nicht schreiben: {reason}"
+msgstr "Der Eintrag im App-Menü konnte nicht geschrieben werden: {reason}"
 
 #: desktop.py
 msgid "Could not remove '{file}': {reason}"
-msgstr "„{file}“ ließ sich nicht entfernen: {reason}"
+msgstr "„{file}“ konnte nicht entfernt werden: {reason}"
 
 #: disc.py
 msgid "{drive}: audio CD, {n} track"
@@ -1732,7 +1715,7 @@ msgstr "keine CD"
 
 #: disc.py
 msgid "tray open"
-msgstr "Schublade offen"
+msgstr "Laufwerk offen"
 
 #: disc.py
 msgid "drive not ready"
@@ -1740,7 +1723,7 @@ msgstr "Laufwerk nicht bereit"
 
 #: disc.py
 msgid "status unknown"
-msgstr "Zustand unbekannt"
+msgstr "Status unbekannt"
 
 #: disc.py
 msgid "The drive"
@@ -1760,15 +1743,15 @@ msgstr "Auswerfen gibt es nur für Linux"
 
 #: disc.py
 msgid "did not finish"
-msgstr "wurde nicht fertig"
+msgstr "nicht fertig geworden"
 
 #: install.py
 msgid "show MusicBrainz links as QR codes"
-msgstr "MusicBrainz-Links als QR-Codes zeigen"
+msgstr "MusicBrainz-Links als QR-Codes anzeigen"
 
 #: install.py
 msgid "fingerprint tracks for AcoustID"
-msgstr "Titel für AcoustID mit Fingerabdrücken versehen"
+msgstr "Audio-Fingerabdrücke für AcoustID"
 
 #: install.py
 msgid ""
@@ -1776,25 +1759,23 @@ msgid ""
 "cdport in a toolbox and start it there, as its app menu entry made there does (see cdport's "
 "README)"
 msgstr ""
-"cyanrip lässt sich auf einem image-basierten System wie Fedora Silverblue oder Bluefin nicht "
-"bauen: installieren Sie cdport in einer Toolbox und starten Sie es dort, wie es sein dort "
-"angelegter App-Menü-Eintrag tut (siehe cdports README)"
+"Auf image-basierten Systemen wie Fedora Silverblue oder Bluefin lässt sich cyanrip nicht bauen. "
+"Installieren Sie cdport in einer Toolbox und starten Sie es dort oder über den "
+"App-Menü-Eintrag, den Sie dort anlegen (siehe README von cdport)"
 
 #: install.py
 msgid "No cyanrip.exe of master is published; build it yourself or set \"channel\": \"release\""
 msgstr ""
-"Von master wird keine cyanrip.exe veröffentlicht; bauen Sie sie selbst oder setzen Sie "
-"\"channel\": \"release\""
+"Von master gibt es keine fertige cyanrip.exe; bauen Sie sie selbst oder setzen Sie \"channel\": "
+"\"release\""
 
 #: install.py
 msgid "Download the latest cyanrip.exe from {link} (automatic download comes later)"
-msgstr ""
-"Laden Sie die neueste cyanrip.exe von {link} herunter (das automatische Herunterladen kommt "
-"später)"
+msgstr "Laden Sie die neueste cyanrip.exe hier herunter: {link} (automatisch geht das noch nicht)"
 
 #: install.py
 msgid "master is built from source into ~/.local"
-msgstr "master wird aus den Quellen nach ~/.local gebaut"
+msgstr "master wird aus dem Quellcode gebaut und in ~/.local installiert"
 
 #: install.py
 msgid "FreeBSD package"
@@ -1810,7 +1791,7 @@ msgstr "AUR-Paket"
 
 #: install.py
 msgid "no package for this system: build from source into ~/.local"
-msgstr "kein Paket für dieses System: Bau aus den Quellen nach ~/.local"
+msgstr "kein Paket für dieses System: aus dem Quellcode bauen und in ~/.local installieren"
 
 #: install.py
 msgid "Run this command?"
@@ -1818,13 +1799,13 @@ msgstr "Diesen Befehl ausführen?"
 
 #: install.py
 msgid "{what} failed."
-msgstr "{what} ist gescheitert."
+msgstr "{what} fehlgeschlagen."
 
 #: install.py
 msgid "Run it in a terminal: it asks for your password and a yes, which this page cannot pass on."
 msgstr ""
-"Führen Sie es in einem Terminal aus: es fragt nach Ihrem Passwort und einem Ja, und diese Seite "
-"kann beides nicht weitergeben."
+"Führen Sie den Befehl in einem Terminal aus: Er fragt nach Ihrem Passwort und einer "
+"Bestätigung, und das geht auf dieser Seite nicht."
 
 #: install.py
 msgid "Has it finished?"
@@ -1836,23 +1817,23 @@ msgstr "Optional für cyanrip:"
 
 #: install.py
 msgid "Install the optional libraries too?"
-msgstr "Die optionalen Bibliotheken auch installieren?"
+msgstr "Auch die optionalen Bibliotheken installieren?"
 
 #: install.py
 msgid "Build dependencies to install:"
-msgstr "Zu installierende Build-Abhängigkeiten:"
+msgstr "Zum Bauen werden noch installiert:"
 
 #: install.py
 msgid "{manager} lists what it will install before it changes anything."
-msgstr "{manager} zeigt, was es installiert, bevor es etwas ändert."
+msgstr "{manager} zeigt vorher an, was installiert wird."
 
 #: install.py
 msgid "Installing the build dependencies"
-msgstr "Installieren der Build-Abhängigkeiten"
+msgstr "Installation der Build-Abhängigkeiten"
 
 #: install.py
 msgid "Install these with your package manager first:"
-msgstr "Installieren Sie diese zuerst mit Ihrer Paketverwaltung:"
+msgstr "Installieren Sie zuerst mit Ihrer Paketverwaltung:"
 
 #: install.py
 msgid "program {name}"
@@ -1868,7 +1849,7 @@ msgstr "optional: {name} – {purpose}"
 
 #: install.py
 msgid "Press Enter when they are installed"
-msgstr "Drücken Sie Enter, wenn sie installiert sind"
+msgstr "Nach der Installation Enter drücken"
 
 #: install.py
 msgid "Still missing: {names}"
@@ -1884,23 +1865,21 @@ msgstr "{path} ist nicht leer und kein Git-Checkout"
 
 #: install.py
 msgid "{path} is a git checkout of something other than cyanrip"
-msgstr "{path} ist ein Git-Checkout von etwas anderem als cyanrip"
+msgstr "{path} ist ein Git-Checkout eines anderen Projekts"
 
 #: install.py
 msgid "the build folder must differ from the source folder"
-msgstr "der Build-Ordner muss sich vom Quellordner unterscheiden"
+msgstr "Quellordner und Build-Ordner müssen verschieden sein"
 
 #: install.py
 msgid "Where should cyanrip be cloned and built? Both folders stay for updates and rebuilds."
 msgstr ""
-"Wohin soll cyanrip geklont und gebaut werden? Beide Ordner bleiben für Aktualisierungen und "
-"neue Builds."
+"Wohin soll der Quellcode von cyanrip, und wo soll es gebaut werden? Beide Ordner bleiben für "
+"spätere Updates erhalten."
 
 #: install.py
 msgid "Edit the suggestion or press Enter to accept it; clear the line to cancel."
-msgstr ""
-"Ändern Sie den Vorschlag oder übernehmen Sie ihn mit Enter; leeren Sie die Zeile, um "
-"abzubrechen."
+msgstr "Vorschlag ändern oder mit Enter übernehmen; eine leere Zeile bricht ab."
 
 #: install.py
 msgid "Source folder (git clone)"
@@ -1912,19 +1891,19 @@ msgstr "Build-Ordner (meson)"
 
 #: install.py
 msgid "Cannot find the latest cyanrip release: {reason}"
-msgstr "Die neueste cyanrip-Version lässt sich nicht finden: {reason}"
+msgstr "Die neueste cyanrip-Version konnte nicht ermittelt werden: {reason}"
 
 #: install.py
 msgid "cyanrip's repository has no release tags."
-msgstr "cyanrips Repository hat keine Release-Tags."
+msgstr "Das Repository von cyanrip hat keine Release-Tags."
 
 #: install.py
 msgid "cdport can build cyanrip {version} from source into ~/.local."
-msgstr "cdport kann cyanrip {version} aus den Quellen nach ~/.local bauen."
+msgstr "cdport kann cyanrip {version} aus dem Quellcode bauen und in ~/.local installieren."
 
 #: install.py
 msgid "Commands to run:"
-msgstr "Auszuführende Befehle:"
+msgstr "Diese Befehle werden ausgeführt:"
 
 #: install.py
 msgid "(in {folder})"
@@ -1936,11 +1915,13 @@ msgstr "Ausführen?"
 
 #: install.py
 msgid "Failed (exit code {code}): {command}"
-msgstr "Gescheitert (Exit-Code {code}): {command}"
+msgstr "Fehlgeschlagen (Exit-Code {code}): {command}"
 
 #: install.py
 msgid "The source stays in {folder}; fix the problem and install again."
-msgstr "Die Quellen bleiben in {folder}; beheben Sie das Problem und installieren Sie erneut."
+msgstr ""
+"Der Quellcode bleibt in {folder}. Beheben Sie das Problem und starten Sie die Installation "
+"erneut."
 
 #: install.py
 msgid ""
@@ -1951,15 +1932,15 @@ msgstr ""
 
 #: install.py
 msgid "Source and build folder saved in {file}"
-msgstr "Quell- und Build-Ordner gespeichert in {file}"
+msgstr "Quellordner und Build-Ordner in {file} gespeichert"
 
 #: install.py
 msgid "Could not save the folders in {file}: {reason}"
-msgstr "Die Ordner ließen sich nicht in {file} speichern: {reason}"
+msgstr "Die Ordner konnten nicht in {file} gespeichert werden: {reason}"
 
 #: install.py
 msgid "The install finished, but cyanrip still cannot be found."
-msgstr "Die Installation ist fertig, aber cyanrip ist immer noch nicht zu finden."
+msgstr "Die Installation ist fertig, aber cyanrip wurde nicht gefunden."
 
 #: install.py
 msgid "cyanrip installed: {path}"
@@ -1979,7 +1960,7 @@ msgstr "cyanrip ist verfügbar ({source}):"
 
 #: install.py
 msgid "Installing cyanrip"
-msgstr "Installieren von cyanrip"
+msgstr "Installation von cyanrip"
 
 #: install.py
 msgid "git is missing or GitHub did not answer"
@@ -1987,27 +1968,27 @@ msgstr "git fehlt, oder GitHub hat nicht geantwortet"
 
 #: install.py
 msgid "git ls-remote exited with {code}"
-msgstr "git ls-remote endete mit {code}"
+msgstr "git ls-remote endete mit Exit-Code {code}"
 
 #: install.py
 msgid "cyanrip {version} is a release; the config asks for {branch}."
-msgstr "cyanrip {version} ist ein Release; die Einstellungen verlangen {branch}."
+msgstr "cyanrip {version} ist ein Release, eingestellt ist aber {branch}."
 
 #: install.py
 msgid "{branch} has new commits since your cyanrip build ({commit})."
-msgstr "{branch} hat neue Commits seit Ihrem cyanrip-Build ({commit})."
+msgstr "In {branch} gibt es neue Commits seit Ihrem cyanrip-Build ({commit})."
 
 #: install.py
 msgid "cyanrip {new} is out; installed is {version}."
-msgstr "cyanrip {new} ist erschienen; installiert ist {version}."
+msgstr "cyanrip {new} ist erschienen (installiert: {version})."
 
 #: library.py
 msgid "{folder} already exists - not overwriting it"
-msgstr "{folder} gibt es schon – wird nicht überschrieben"
+msgstr "{folder} gibt es schon und wird nicht überschrieben"
 
 #: library.py
 msgid "{folder} does not exist (is it mounted?); cdport does not create it"
-msgstr "{folder} gibt es nicht (ist es eingehängt?); cdport legt es nicht an"
+msgstr "{folder} gibt es nicht (nicht eingehängt?); cdport legt den Ordner nicht an"
 
 #: library.py
 msgid "{folder} is not inside {library}"
@@ -2015,16 +1996,16 @@ msgstr "{folder} liegt nicht in {library}"
 
 #: library.py
 msgid "{file} already exists with other content - not merging"
-msgstr "{file} gibt es schon mit anderem Inhalt – es wird nicht zusammengeführt"
+msgstr "{file} gibt es dort schon mit anderem Inhalt; es wird nichts zusammengeführt"
 
 #: library.py
 msgid "{reason}; these files could not be moved back and are in {folder}: {files}"
 msgstr ""
-"{reason}; diese Dateien ließen sich nicht zurückverschieben und liegen in {folder}: {files}"
+"{reason}; diese Dateien konnten nicht zurückverschoben werden und liegen in {folder}: {files}"
 
 #: library.py
 msgid "{reason}; the disc stays where it was"
-msgstr "{reason}; die CD bleibt, wo sie war"
+msgstr "{reason}; die Dateien der CD bleiben, wo sie waren"
 
 #: lyrembed_server.py
 msgid "{server} does not answer: {reason}"
@@ -2032,7 +2013,7 @@ msgstr "{server} antwortet nicht: {reason}"
 
 #: lyrembed_server.py
 msgid "{server} refused cdport's key (lyrembed.server_key): {reason}"
-msgstr "{server} hat den Schlüssel von cdport abgelehnt (lyrembed.server_key): {reason}"
+msgstr "{server} lehnt den Schlüssel von cdport ab (lyrembed.server_key): {reason}"
 
 #: lyrembed_server.py
 msgid "{server} answered {status}: {reason}"
@@ -2040,19 +2021,19 @@ msgstr "{server} antwortete {status}: {reason}"
 
 #: lyrembed_server.py
 msgid "no reason given"
-msgstr "kein Grund genannt"
+msgstr "ohne Angabe von Gründen"
 
 #: lyrembed_server.py
 msgid "{server} answered something that is not lyrembed's API."
-msgstr "{server} antwortete mit etwas, das nicht lyrembeds API ist."
+msgstr "Die Antwort von {server} stammt nicht von lyrembeds API."
 
 #: lyrembed_server.py
 msgid "{server} is no lyrembed with network API version 1."
-msgstr "{server} ist kein lyrembed mit Netzwerk-API in Version 1."
+msgstr "{server} ist kein lyrembed mit Netzwerk-API Version 1."
 
 #: lyrembed_server.py
 msgid "{folder} is not in the music library, so the server cannot see it."
-msgstr "{folder} ist nicht in der Musikbibliothek, also sieht der Server es nicht."
+msgstr "{folder} liegt nicht in der Musikbibliothek und ist für den Server nicht sichtbar."
 
 #: musicbrainz.py
 msgid "? tracks"
@@ -2066,29 +2047,29 @@ msgstr[1] "{n} Titel"
 
 #: proc.py
 msgid "cannot start {program}: {reason}"
-msgstr "{program} lässt sich nicht starten: {reason}"
+msgstr "{program} konnte nicht gestartet werden: {reason}"
 
 #: proc.py
 msgid "exited with code {code}"
-msgstr "endete mit Code {code}"
+msgstr "endete mit Exit-Code {code}"
 
 #: releasetags.py
 msgid "{file} has no track number, so its title can't be told."
-msgstr "{file} hat keine Titelnummer, der Titelname lässt sich also nicht bestimmen."
+msgstr "{file} hat keine Titelnummer und kann keinem Titel zugeordnet werden."
 
 #: releasetags.py
 msgid "The files can't be matched to tracks by their numbers."
-msgstr "Die Dateien lassen sich den Titeln nicht über ihre Nummern zuordnen."
+msgstr "Die Dateien können nicht anhand ihrer Titelnummern zugeordnet werden."
 
 #: releasetags.py
 msgid "None of the release's discs fits the album with its {n} track."
 msgid_plural "None of the release's discs fits the album with its {n} tracks."
-msgstr[0] "Keine CD der Veröffentlichung passt zum Album mit seinem {n} Titel."
-msgstr[1] "Keine CD der Veröffentlichung passt zum Album mit seinen {n} Titeln."
+msgstr[0] "Keine CD dieses Releases passt zu einem Album mit {n} Titel."
+msgstr[1] "Keine CD dieses Releases passt zu einem Album mit {n} Titeln."
 
 #: rip.py
 msgid "cyanrip finished, but no audio files were found in {folder}"
-msgstr "cyanrip ist fertig, aber in {folder} sind keine Audiodateien"
+msgstr "cyanrip ist fertig, aber in {folder} liegen keine Audiodateien"
 
 #: rip.py
 msgid "cyanrip created several folders with audio files:"
@@ -2096,15 +2077,15 @@ msgstr "cyanrip hat mehrere Ordner mit Audiodateien angelegt:"
 
 #: rip.py
 msgid "(see cyanrip's output above)"
-msgstr "(siehe cyanrips Ausgabe oben)"
+msgstr "(siehe Ausgabe von cyanrip oben)"
 
 #: rip.py
 msgid "cyanrip stopped (exit code {code}) before writing anything:"
-msgstr "cyanrip hat angehalten (Exit-Code {code}), bevor es etwas geschrieben hat:"
+msgstr "cyanrip hat abgebrochen (Exit-Code {code}), ohne etwas zu schreiben:"
 
 #: rip.py
 msgid "cyanrip failed (exit code {code}):"
-msgstr "cyanrip ist gescheitert (Exit-Code {code}):"
+msgstr "cyanrip ist fehlgeschlagen (Exit-Code {code}):"
 
 #: rip.py
 msgid "Partial files are in {folder}"
@@ -2116,7 +2097,7 @@ msgstr "{file} behält die Album-Lautheit seines eigenen Rips: {reason}"
 
 #: rip.py
 msgid "{file} keeps cyanrip's R128 gain tags, which are 10 dB too loud: {reason}"
-msgstr "{file} behält cyanrips R128-Gain-Tags, die 10 dB zu laut sind: {reason}"
+msgstr "{file} behält die R128-Gain-Tags von cyanrip, die 10 dB zu laut sind: {reason}"
 
 #: selfupdate.py
 msgid "git isn't installed"
@@ -2124,7 +2105,7 @@ msgstr "git ist nicht installiert"
 
 #: selfupdate.py
 msgid "git didn't start: {reason}"
-msgstr "git ließ sich nicht starten: {reason}"
+msgstr "git konnte nicht gestartet werden: {reason}"
 
 #: selfupdate.py
 msgid "no releases found"
@@ -2136,15 +2117,15 @@ msgstr "{file} ist nicht lesbar: {reason}"
 
 #: tageditor.py
 msgid "No such track in the album."
-msgstr "Kein solcher Titel im Album."
+msgstr "Diesen Titel gibt es im Album nicht."
 
 #: tageditor.py
 msgid "The track has no cover the page can show."
-msgstr "Der Titel hat kein Cover, das die Seite zeigen kann."
+msgstr "Der Titel hat kein Cover, das sich hier anzeigen lässt."
 
 #: tageditor.py
 msgid "The album has no cover the page can show."
-msgstr "Das Album hat kein Cover, das die Seite zeigen kann."
+msgstr "Das Album hat kein Cover, das sich hier anzeigen lässt."
 
 #: tageditor.py
 msgid "The album"
@@ -2196,19 +2177,19 @@ msgstr "{what} muss eine Liste von Namen sein."
 
 #: tageditor.py
 msgid "The tags of {where} must be name: values."
-msgstr "Die Tags von {where} müssen Name: Werte sein."
+msgstr "Die Tags für {where} müssen die Form „Name: Werte“ haben."
 
 #: tageditor.py
 msgid "{where} has no tag {tag}; only the file's tags can be changed here."
-msgstr "{where} hat kein Tag {tag}; hier lassen sich nur die Tags der Datei ändern."
+msgstr "Kein Tag {tag} für {where}; hier lassen sich nur vorhandene Tags ändern."
 
 #: tageditor.py
 msgid "{tag} of {where}"
-msgstr "{tag} von {where}"
+msgstr "{tag} ({where})"
 
 #: tageditor.py
 msgid "The edit has no tracks."
-msgstr "Die Bearbeitung hat keine Titel."
+msgstr "Es wurden keine Titel übermittelt."
 
 #: tageditor.py
 msgid "the album"
@@ -2216,16 +2197,15 @@ msgstr "das Album"
 
 #: tageditor.py
 msgid "The edit names a file that is not in the album (anymore); reload the editor."
-msgstr ""
-"Die Bearbeitung nennt eine Datei, die nicht (mehr) im Album ist; laden Sie den Editor neu."
+msgstr "Eine der Dateien ist nicht (mehr) im Album; laden Sie den Editor neu."
 
 #: tageditor.py
 msgid "The edit does not cover every track; reload the editor."
-msgstr "Die Bearbeitung umfasst nicht jeden Titel; laden Sie den Editor neu."
+msgstr "Es fehlen Titel des Albums; laden Sie den Editor neu."
 
 #: tageditor.py
 msgid "Track {number} needs a title and an artist: lyrembed searches with both."
-msgstr "Titel {number} braucht einen Titelnamen und einen Künstler: lyrembed sucht mit beidem."
+msgstr "Titel {number} braucht einen Namen und einen Künstler; lyrembed sucht mit beidem."
 
 #: tageditor.py
 msgid "The album needs a name."
@@ -2233,11 +2213,11 @@ msgstr "Das Album braucht einen Namen."
 
 #: tageditor.py
 msgid "“{name}…” is too long for a file name; shorten the title or album."
-msgstr "„{name} …“ ist zu lang für einen Dateinamen; kürzen Sie den Titelnamen oder das Album."
+msgstr "„{name} …“ ist als Dateiname zu lang; kürzen Sie den Titelnamen oder das Album."
 
 #: tageditor.py
 msgid "Two tracks would get the same file name; give them different titles."
-msgstr "Zwei Titel bekämen denselben Dateinamen; geben Sie ihnen verschiedene Titelnamen."
+msgstr "Zwei Titel hätten denselben Dateinamen; geben Sie ihnen verschiedene Namen."
 
 #: tageditor.py
 msgid "A file named “{name}” is already there."
@@ -2249,39 +2229,39 @@ msgstr "Einen Ordner namens „{name}“ gibt es schon; wählen Sie einen andere
 
 #: tageditor.py
 msgid "{file} cannot be written."
-msgstr "{file} lässt sich nicht schreiben."
+msgstr "Kein Schreibzugriff auf {file}."
 
 #: tageditor.py
 msgid "Renaming the files failed ({reason}); nothing was saved."
-msgstr "Das Umbenennen der Dateien ist gescheitert ({reason}); nichts wurde gespeichert."
+msgstr "Die Dateien konnten nicht umbenannt werden ({reason}); es wurde nichts gespeichert."
 
 #: tageditor.py
 msgid "Renaming the folder failed ({reason}); nothing was saved."
-msgstr "Das Umbenennen des Ordners ist gescheitert ({reason}); nichts wurde gespeichert."
+msgstr "Der Ordner konnte nicht umbenannt werden ({reason}); es wurde nichts gespeichert."
 
 #: tageditor.py
 msgid "These could not be renamed back: {files}."
-msgstr "Diese ließen sich nicht zurückbenennen: {files}."
+msgstr "Nicht zurückbenannt werden konnten: {files}."
 
 #: tageditor.py
 msgid "{file} could not be updated ({reason}); nothing was saved."
-msgstr "{file} ließ sich nicht anpassen ({reason}); nichts wurde gespeichert."
+msgstr "{file} konnte nicht angepasst werden ({reason}); es wurde nichts gespeichert."
 
 #: tools.py
 msgid ""
 " - it was installed with a Python this container doesn't have. Use a toolbox with your system's "
 "Fedora release (see cdport's README)"
 msgstr ""
-" – es wurde mit einem Python installiert, das dieser Container nicht hat. Verwenden Sie eine "
-"Toolbox mit dem Fedora-Release Ihres Systems (siehe cdports README)"
+" – es wurde mit einem Python installiert, das es in diesem Container nicht gibt. Verwenden Sie "
+"eine Toolbox mit der Fedora-Version Ihres Systems (siehe README von cdport)"
 
 #: tools.py
 msgid " - its pipx environment is broken; repair it with: {command}"
-msgstr " – seine pipx-Umgebung ist kaputt; reparieren Sie sie mit: {command}"
+msgstr " – die pipx-Umgebung ist defekt; reparieren mit: {command}"
 
 #: ui.py static/app.js
 msgid "failed"
-msgstr "gescheitert"
+msgstr "fehlgeschlagen"
 
 #. Translators: the keys of yes and no, the default's in capitals. Both
 #. languages' keys are understood: y and j mean yes.
@@ -2309,7 +2289,7 @@ msgstr "Bitte antworten Sie mit j oder n."
 
 #: ui.py
 msgid "Please type one of: {keys}"
-msgstr "Bitte geben Sie eins davon ein: {keys}"
+msgstr "Mögliche Eingaben: {keys}"
 
 #: ui.py
 msgid "Before: {text}"
@@ -2321,7 +2301,7 @@ msgstr "Diese Frage ist nicht mehr offen."
 
 #: web.py
 msgid "Choose one of: {keys}"
-msgstr "Wählen Sie eins davon: {keys}"
+msgstr "Mögliche Antworten: {keys}"
 
 #: web.py
 msgid "Answer yes or no."
@@ -2333,31 +2313,31 @@ msgstr "Text erwartet."
 
 #: web.py
 msgid "cdport cannot go there from here."
-msgstr "Dorthin kann cdport von hier aus nicht gehen."
+msgstr "Das ist von hier aus nicht möglich."
 
 #: web.py
 msgid "A tool is running. Wait for it, or stop it first."
-msgstr "Ein Werkzeug läuft. Warten Sie darauf, oder halten Sie es zuerst an."
+msgstr "Es läuft noch ein Tool. Warten Sie, oder brechen Sie es ab."
 
 #: web.py
 msgid "cdport is stopping."
-msgstr "cdport wird gerade beendet."
+msgstr "cdport wird beendet."
 
 #: web.py
 msgid "cdport is busy; try again in a moment."
-msgstr "cdport ist beschäftigt; versuchen Sie es gleich noch einmal."
+msgstr "cdport ist beschäftigt; bitte gleich noch einmal versuchen."
 
 #: web.py
 msgid "No such picture."
-msgstr "Kein solches Bild."
+msgstr "Dieses Bild gibt es nicht."
 
 #: web.py
 msgid "Cannot get the picture: {reason}"
-msgstr "Das Bild lässt sich nicht holen: {reason}"
+msgstr "Das Bild konnte nicht geladen werden: {reason}"
 
 #: web.py
 msgid "There is no such cover."
-msgstr "Kein solches Cover."
+msgstr "Dieses Cover gibt es nicht."
 
 #: web.py
 msgid "Edit the tags"
@@ -2369,23 +2349,23 @@ msgstr "Der Tag-Editor ist nicht offen."
 
 #: web.py
 msgid "Went to the start"
-msgstr "Zum Start gegangen"
+msgstr "Gewechselt zu: Start"
 
 #: web.py
 msgid "Went to the cover"
-msgstr "Zum Cover gegangen"
+msgstr "Gewechselt zu: Cover"
 
 #: web.py
 msgid "Went to Tags"
-msgstr "Zu Tags gegangen"
+msgstr "Gewechselt zu: Tags"
 
 #: web.py
 msgid "Went to Lyrics"
-msgstr "Zu Liedtexte gegangen"
+msgstr "Gewechselt zu: Liedtexte"
 
 #: web.py
 msgid "Went to Finish"
-msgstr "Zu Abschluss gegangen"
+msgstr "Gewechselt zu: Abschluss"
 
 #: web.py static/app.js
 msgid "Yes"
@@ -2413,11 +2393,11 @@ msgstr "(leer)"
 
 #: web.py
 msgid "cdport stopped on an error: {reason}"
-msgstr "cdport wurde durch einen Fehler angehalten: {reason}"
+msgstr "cdport wurde wegen eines Fehlers beendet: {reason}"
 
 #: web.py
 msgid "Requests must come from cdport's own page."
-msgstr "Anfragen müssen von cdports eigener Seite kommen."
+msgstr "Anfragen sind nur von cdports eigener Seite erlaubt."
 
 #: web.py
 msgid "Request too large."
@@ -2433,7 +2413,7 @@ msgstr "Ungültiges JSON: {reason}"
 
 #: web.py
 msgid "Expected a JSON object."
-msgstr "Ein JSON-Objekt erwartet."
+msgstr "JSON-Objekt erwartet."
 
 #: web.py
 msgid "Unexpected host."
@@ -2441,7 +2421,7 @@ msgstr "Unerwarteter Host."
 
 #: web.py
 msgid "Open cdport through the address it printed in the terminal."
-msgstr "Öffnen Sie cdport über die Adresse, die es im Terminal ausgegeben hat."
+msgstr "Öffnen Sie cdport über die im Terminal angezeigte Adresse."
 
 #: web.py
 msgid "Not found."
@@ -2473,7 +2453,7 @@ msgstr "cdport fragt gerade nicht nach einem Ordner."
 
 #: web.py
 msgid "A tool is running. Stop it first; cdport then asks what to do."
-msgstr "Ein Werkzeug läuft. Halten Sie es zuerst an; cdport fragt dann, wie es weitergeht."
+msgstr "Es läuft noch ein Tool. Brechen Sie es zuerst ab; cdport fragt dann, wie es weitergeht."
 
 #: web.py
 msgid "Rip folder"
@@ -2485,19 +2465,19 @@ msgstr "Persönlicher Ordner"
 
 #: web.py
 msgid "Cannot open {folder}: {reason}"
-msgstr "{folder} lässt sich nicht öffnen: {reason}"
+msgstr "{folder} konnte nicht geöffnet werden: {reason}"
 
 #: web.py
 msgid "The page's port {port} is no longer free ({reason}); it has a new address."
-msgstr "Der Port {port} der Seite ist nicht mehr frei ({reason}); sie hat eine neue Adresse."
+msgstr "Port {port} ist nicht mehr frei ({reason}); die Seite hat eine neue Adresse."
 
 #: web.py
 msgid "When the run is done, its page leads back to {name}."
-msgstr "Wenn der Lauf fertig ist, führt seine Seite zurück zu {name}."
+msgstr "Am Ende führt die Seite zurück zu {name}."
 
 #: web.py
 msgid "The page that was open reloads by itself."
-msgstr "Die Seite, die offen war, lädt sich von selbst neu."
+msgstr "Die offene Seite lädt von selbst neu."
 
 #: web.py
 msgid "Open that address in your browser."
@@ -2505,11 +2485,11 @@ msgstr "Öffnen Sie diese Adresse in Ihrem Browser."
 
 #: web.py
 msgid "Close the page when done, or press Ctrl+C here."
-msgstr "Schließen Sie die Seite, wenn Sie fertig sind, oder drücken Sie hier Strg+C."
+msgstr "Zum Beenden die Seite schließen oder hier Strg+C drücken."
 
 #: web.py
 msgid "Nobody opened the page within {minutes} minutes; ending."
-msgstr "Niemand hat die Seite innerhalb von {minutes} Minuten geöffnet; cdport wird beendet."
+msgstr "Die Seite wurde {minutes} Minuten lang nicht geöffnet; cdport wird beendet."
 
 #: static/app.js
 msgid "cdport is not responding. Is it still running?"
@@ -2518,16 +2498,16 @@ msgstr "cdport antwortet nicht. Läuft es noch?"
 #: static/app.js
 msgid "The album opened on {name}’s page: {link} if this tab did not switch."
 msgstr ""
-"Das Album ist auf der Seite von {name} geöffnet: {link}, falls dieser Tab nicht gewechselt hat."
+"{name} hat das Album auf seiner Seite geöffnet: {link}, falls dieser Tab nicht gewechselt hat."
 
 #: static/app.js
 msgid "go there"
-msgstr "dorthin gehen"
+msgstr "dorthin wechseln"
 
 #: static/app.js
 msgid "Stop {name}? It finishes its log first, as on Ctrl+C; cdport then asks what to do."
 msgstr ""
-"{name} anhalten? Es schreibt zuerst sein Protokoll zu Ende, wie bei Strg+C; cdport fragt dann, "
+"{name} abbrechen? Das Log wird noch zu Ende geschrieben, wie bei Strg+C; danach fragt cdport, "
 "wie es weitergeht."
 
 #: static/app.js
@@ -2536,11 +2516,11 @@ msgstr "läuft"
 
 #: static/app.js
 msgid "Stopping…"
-msgstr "Wird angehalten …"
+msgstr "Wird beendet …"
 
 #: static/app.js
 msgid "Stop {name}"
-msgstr "{name} anhalten"
+msgstr "{name} abbrechen"
 
 #: static/app.js
 msgid "no cover"
@@ -2552,11 +2532,11 @@ msgstr "{name} entfernen"
 
 #: static/app.js
 msgid "Add a name, then Enter"
-msgstr "Name, dann Enter"
+msgstr "Name eingeben, dann Enter"
 
 #: static/app.js
 msgid "Reading the tags…"
-msgstr "Die Tags werden gelesen …"
+msgstr "Tags werden gelesen …"
 
 #: static/app.js
 msgid "Saved {n} track."
@@ -2572,17 +2552,17 @@ msgstr[1] "{n} Dateien umbenannt."
 
 #: static/app.js
 msgid "Renamed the folder."
-msgstr "Den Ordner umbenannt."
+msgstr "Ordner umbenannt."
 
 #: static/app.js
 msgid "Kept the name of {n} file cyanrip did not name."
 msgid_plural "Kept the names of {n} files cyanrip did not name."
-msgstr[0] "Den Namen von {n} Datei behalten, die nicht cyanrip benannt hat."
-msgstr[1] "Die Namen von {n} Dateien behalten, die nicht cyanrip benannt hat."
+msgstr[0] "{n} Datei behält ihren Namen, weil er nicht von cyanrip stammt."
+msgstr[1] "{n} Dateien behalten ihre Namen, weil diese nicht von cyanrip stammen."
 
 #: static/app.js
 msgid "The album’s cover"
-msgstr "Das Cover des Albums"
+msgstr "Cover des Albums"
 
 #: static/app.js
 msgid "different covers per track"
@@ -2594,13 +2574,13 @@ msgstr "kein Cover eingebettet"
 
 #: static/app.js
 msgid "The cover embedded in every track."
-msgstr "Das in jeden Titel eingebettete Cover."
+msgstr "Dieses Cover ist in alle Titel eingebettet."
 
 #: static/app.js
 msgid "{n} of {total} tracks has a cover; it shows below."
 msgid_plural "{n} of {total} tracks have a cover; each shows below."
-msgstr[0] "{n} von {total} Titeln hat ein Cover; es steht unten."
-msgstr[1] "{n} von {total} Titeln haben ein Cover; jedes steht unten."
+msgstr[0] "{n} von {total} Titeln hat ein Cover (siehe unten)."
+msgstr[1] "{n} von {total} Titeln haben ein Cover (siehe unten)."
 
 #: static/app.js
 msgid "No track has a cover."
@@ -2612,17 +2592,15 @@ msgstr "Cover ändern …"
 
 #: static/app.js
 msgid "Goes back to the cover step, after saving these changes, then returns here."
-msgstr ""
-"Geht zum Cover-Schritt, nachdem diese Änderungen gespeichert sind, und kommt dann hierher "
-"zurück."
+msgstr "Speichert die Änderungen, öffnet den Cover-Schritt und kehrt danach hierher zurück."
 
 #: static/app.js
 msgid "Goes back to the cover step, then returns here."
-msgstr "Geht zum Cover-Schritt und kommt dann hierher zurück."
+msgstr "Öffnet den Cover-Schritt und kehrt danach hierher zurück."
 
 #: static/app.js
 msgid "Album artist (credit)"
-msgstr "Albumkünstler (Angabe)"
+msgstr "Albumkünstler (wie angegeben)"
 
 #: static/app.js
 msgid "Date"
@@ -2646,7 +2624,7 @@ msgstr "Albumkünstler hinzufügen"
 
 #: static/app.js
 msgid "Split from the credit"
-msgstr "Aus der Angabe aufteilen"
+msgstr "In einzelne Namen aufteilen"
 
 #: static/app.js
 msgid "More tags of the album"
@@ -2658,11 +2636,11 @@ msgstr "in jedem Titel gleich"
 
 #: static/app.js
 msgid "The tracks differ in {tags}; saving gives every track the values above."
-msgstr "Die Titel unterscheiden sich in {tags}; das Speichern gibt jedem Titel die Werte oben."
+msgstr "Die Titel unterscheiden sich in {tags}; beim Speichern gelten die Werte oben für alle."
 
 #: static/app.js
 msgid "The folder will be renamed to {name}."
-msgstr "Der Ordner wird umbenannt in {name}."
+msgstr "Der Ordner heißt danach {name}."
 
 #: static/app.js
 msgid "All tracks"
@@ -2670,11 +2648,11 @@ msgstr "Alle Titel"
 
 #: static/app.js
 msgid "Move “feat.” from titles to artists"
-msgstr "„feat.“ aus den Titelnamen zu den Künstlern verschieben"
+msgstr "„feat.“ aus Titelnamen zu den Künstlern verschieben"
 
 #: static/app.js
 msgid "Find in titles"
-msgstr "In Titeln suchen"
+msgstr "In Titelnamen suchen"
 
 #: static/app.js
 msgid "Replace with"
@@ -2694,7 +2672,7 @@ msgstr "Titel"
 
 #: static/app.js
 msgid "has lyrics (lyrembed edits them)"
-msgstr "hat einen Liedtext (lyrembed bearbeitet ihn)"
+msgstr "hat einen Liedtext (bearbeiten mit lyrembed)"
 
 #: static/app.js
 msgid "Title of track {n}"
@@ -2706,7 +2684,7 @@ msgstr "Künstler von Titel {n}"
 
 #: static/app.js
 msgid "Artist (credit)"
-msgstr "Künstler (Angabe)"
+msgstr "Künstler (wie angegeben)"
 
 #: static/app.js
 msgid "Add an artist to track {n}"
@@ -2768,15 +2746,15 @@ msgstr "Keine Unterordner."
 
 #: static/app.js
 msgid "Only the first {count} folders are listed."
-msgstr "Nur die ersten {count} Ordner sind aufgeführt."
+msgstr "Nur die ersten {count} Ordner werden angezeigt."
 
 #: static/app.js
 msgid "Click a folder to look inside, double-click to take it."
-msgstr "Klicken Sie einen Ordner an, um hineinzusehen, und doppelklicken Sie, um ihn zu nehmen."
+msgstr "Ein Klick öffnet einen Ordner, ein Doppelklick wählt ihn aus."
 
 #: static/app.js
 msgid "Take this folder"
-msgstr "Diesen Ordner nehmen"
+msgstr "Diesen Ordner wählen"
 
 #: static/app.js
 msgid "OK"
@@ -2792,13 +2770,13 @@ msgstr "Leer: {value}"
 
 #: static/app.js
 msgid "The tag editor has unsaved changes. Leave without saving them?"
-msgstr "Der Tag-Editor hat ungespeicherte Änderungen. Ohne Speichern verlassen?"
+msgstr "Die Änderungen im Tag-Editor sind nicht gespeichert. Trotzdem verlassen?"
 
 #: static/app.js
 msgid "Stop cdport here? Finished steps are saved; start it again to continue."
 msgstr ""
-"cdport hier anhalten? Erledigte Schritte sind gespeichert; starten Sie es erneut, um "
-"fortzusetzen."
+"cdport beenden? Erledigte Schritte sind gespeichert; beim nächsten Start können Sie "
+"weitermachen."
 
 #: static/app.js
 msgid "Tag editor"
@@ -2806,31 +2784,31 @@ msgstr "Tag-Editor"
 
 #: static/app.js
 msgid "Workflow"
-msgstr "Arbeitsablauf"
+msgstr "Ablauf"
 
 #: static/app.js
 msgid "Go to {step} (done; again)"
-msgstr "Zu {step} gehen (erledigt; noch einmal)"
+msgstr "Zu {step} (schon erledigt)"
 
 #: static/app.js
 msgid "Go to {step} (skipped)"
-msgstr "Zu {step} gehen (übersprungen)"
+msgstr "Zu {step} (übersprungen)"
 
 #: static/app.js
 msgid "Go to {step}"
-msgstr "Zu {step} gehen"
+msgstr "Zu {step}"
 
 #: static/app.js
 msgid "Back to the start: another disc or album (what is done stays done)"
-msgstr "Zurück zum Start: eine andere CD oder ein anderes Album (Erledigtes bleibt erledigt)"
+msgstr "Zurück zum Start, für eine andere CD oder ein anderes Album (Erledigtes bleibt erledigt)"
 
 #: static/app.js
 msgid "A tool is running: stop it first"
-msgstr "Ein Werkzeug läuft: halten Sie es zuerst an"
+msgstr "Es läuft noch ein Tool; brechen Sie es zuerst ab"
 
 #: static/app.js
 msgid "Stop cdport"
-msgstr "cdport anhalten"
+msgstr "cdport beenden"
 
 #: static/app.js
 msgid "Cover…"
@@ -2838,15 +2816,15 @@ msgstr "Cover …"
 
 #: static/app.js
 msgid "Starting the new cdport… this page reloads once it answers."
-msgstr "Das neue cdport startet … diese Seite lädt sich neu, sobald es antwortet."
+msgstr "Das neue cdport startet … Die Seite lädt neu, sobald es antwortet."
 
 #: static/app.js
 msgid ""
 "The new cdport did not answer on this address. Start cdport again (in a terminal or from the "
 "app menu); it opens a new page."
 msgstr ""
-"Das neue cdport hat unter dieser Adresse nicht geantwortet. Starten Sie cdport erneut (in einem "
-"Terminal oder aus dem App-Menü); es öffnet eine neue Seite."
+"Das neue cdport antwortet unter dieser Adresse nicht. Starten Sie cdport erneut (im Terminal "
+"oder über das App-Menü); es öffnet eine neue Seite."
 
 #: static/app.js
 msgid "cdport has finished"
@@ -2854,7 +2832,7 @@ msgstr "cdport ist fertig"
 
 #: static/app.js
 msgid "cdport was stopped"
-msgstr "cdport wurde angehalten"
+msgstr "cdport wurde beendet"
 
 #: static/app.js
 msgid "cdport ended with exit code {code}"
@@ -2862,11 +2840,11 @@ msgstr "cdport endete mit Exit-Code {code}"
 
 #: static/app.js
 msgid "Everything above is done."
-msgstr "Alles oben ist erledigt."
+msgstr "Alles erledigt."
 
 #: static/app.js
 msgid "Finished steps are saved; start cdport again to continue."
-msgstr "Erledigte Schritte sind gespeichert; starten Sie cdport erneut, um fortzusetzen."
+msgstr "Erledigte Schritte sind gespeichert; beim nächsten Start können Sie weitermachen."
 
 #: static/app.js
 msgid "Done – back to {name}"
@@ -2886,4 +2864,4 @@ msgstr "Sie können diesen Tab schließen."
 
 #: static/index.html
 msgid "cdport's page needs JavaScript."
-msgstr "Die Seite von cdport braucht JavaScript."
+msgstr "cdport braucht JavaScript."

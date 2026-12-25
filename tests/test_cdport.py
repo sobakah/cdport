@@ -6063,7 +6063,7 @@ def test_the_language_follows_the_system_unless_the_setting_says_otherwise(tmp_p
     config_file.write_text('{"language": "fr"}', encoding="utf-8")   # none such: reported, the system's
     config.choose_language(config_file)
     assert i18n.language() == "de"
-    with pytest.raises(config.ConfigError, match="„language“ muss eines von system, en, de sein"):
+    with pytest.raises(config.ConfigError, match="„language“ muss einer dieser Werte sein: system, en, de"):
         config.load_config(config_file)
 
 
@@ -6098,7 +6098,7 @@ def test_the_page_comes_with_its_catalogue_and_places_by_key(page, monkeypatch):
     response, body = _http(page, "GET", "/")
     text = body.decode()
     assert response.status == 200 and '<html lang="de">' in text
-    assert "Die Seite von cdport braucht JavaScript." in text and '"Liedtexte"' in text
+    assert "cdport braucht JavaScript." in text and '"Liedtexte"' in text
     places = web.folder_listing("", page.run.session)["places"]
     assert places[-1]["key"] == "home" and places[-1]["name"] == "Persönlicher Ordner"
 
@@ -6106,7 +6106,7 @@ def test_the_page_comes_with_its_catalogue_and_places_by_key(page, monkeypatch):
 def test_the_app_menu_entry_has_the_german_texts_too(tmp_path):
     text = desktop.entry_text(["/x/cdport"], tmp_path / "icon.svg")
     assert "GenericName=CD ripper\n" in text and "GenericName[de]=CD-Ripper\n" in text
-    assert "Comment[de]=Eine Audio-CD als getaggtes FLAC-Album mit Liedtexten rippen\n" in text
+    assert "Comment[de]=Audio-CDs als FLAC-Alben mit Tags und Liedtexten rippen\n" in text
 
 
 def test_a_label_as_long_as_the_column_keeps_a_space(capsys):

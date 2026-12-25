@@ -14,6 +14,10 @@ All notable changes to cdport are documented here. The format follows
 - For such an album whose disc MusicBrainz doesn't know, cdport suggests releases with tracks of
   about the same length.
 
+### Changed
+
+- The German texts are shorter and read more naturally, on the page and in the terminal.
+
 ### Fixed
 
 - **A cover that can't be downloaded no longer holds you up.** After a failed download, Enter goes
