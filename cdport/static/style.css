@@ -51,8 +51,10 @@ main { display: flex; flex-direction: column; gap: 16px; }
 .tool .status-bad { color: #FCA5A5; }
 .tool .spinner { border-color: rgb(255 255 255 / .25); border-top-color: #7FDCEC; width: 14px; height: 14px; }
 
-/* the open question */
-.question { position: sticky; bottom: 12px; background: var(--surface); border-radius: 12px; padding: 16px 18px;
+/* the open question: it sticks to the window's end, so it must fit between the header and there. Taller,
+   its top would be out of reach, as scrolling moves only the log behind it. */
+.question { --around: 128px; position: sticky; bottom: 12px; max-height: calc(100vh - var(--around)); overflow: auto;
+            background: var(--surface); border-radius: 12px; padding: 16px 18px;
             box-shadow: 0 0 0 2px var(--accent), var(--shadow); display: flex; flex-direction: column; gap: 12px; }
 .options { display: flex; flex-direction: column; gap: 2px; max-height: 50vh; overflow: auto; }
 .option { width: 100%; justify-content: flex-start; align-items: flex-start; gap: 12px; padding: 8px 12px; min-height: 0;
@@ -64,8 +66,12 @@ main { display: flex; flex-direction: column; gap: 16px; }
 input[type=text] { flex: 1 1 320px; min-width: 0; }
 .finished { box-shadow: 0 0 0 2px var(--accent), var(--card-shadow); }
 
-/* pictures with options */
-.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
+@media (max-width: 960px) { .question { --around: 168px; } }
+
+/* pictures with options: they scroll by themselves, so the prompt and the other options stay in view */
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); grid-auto-rows: max-content; gap: 10px;
+         min-height: 220px; overflow: auto; padding: 3px; margin: -3px; }
+.cards ~ .options { flex-shrink: 0; max-height: 30vh; }
 .card-option { flex-direction: column; align-items: stretch; justify-content: flex-start; padding: 10px; min-height: 0; gap: 8px;
                font-weight: 400; text-align: left; white-space: normal; }
 .card-option.default, .card-option.default:hover:not(:disabled) { background: var(--accent-soft); }
@@ -76,7 +82,7 @@ input[type=text] { flex: 1 1 320px; min-width: 0; }
 .card-option .text { display: flex; flex-direction: column; gap: 2px; overflow-wrap: anywhere; }
 
 /* the tag editor */
-.question.wide { position: static; box-shadow: var(--card-shadow); }
+.question.wide { position: static; max-height: none; overflow: visible; box-shadow: var(--card-shadow); }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px 14px; }
 .grid label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 600; }
 .grid input { flex: none; width: 100%; font-weight: 400; }

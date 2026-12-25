@@ -3,6 +3,7 @@
 import copy
 import os
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -6118,6 +6119,18 @@ def test_a_doubtful_offset_is_offered_in_german(tmp_path, monkeypatch, front):
     page_front = front(["u"])
     assert app.measure_offset(offset_session(tmp_path), "/dev/sr0") == 6
     assert page_front.questions[0][2]["options"][0] == ("u", "+6 verwenden und speichern")
+
+
+def test_a_long_list_of_pictures_scrolls_inside_the_question():
+    """The question sticks to the window's end: without a height of its own, the top of many releases
+    was out of reach. Only the style can be checked here; the look needs a browser."""
+    style = (Path(web.__file__).parent / "static" / "style.css").read_text(encoding="utf-8")
+
+    def rule(selector):
+        return re.search(rf"^{re.escape(selector)} {{(.*?)}}", style, re.M | re.S).group(1)
+    assert "position: sticky" in rule(".question") and "max-height: calc(100vh" in rule(".question")
+    assert "overflow: auto" in rule(".cards") and "grid-auto-rows: max-content" in rule(".cards")
+    assert "max-height: none" in rule(".question.wide")      # the tag editor scrolls with the page
 
 
 def test_what_programs_read_stays_english(tmp_path, monkeypatch, capsys):
