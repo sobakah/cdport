@@ -6282,3 +6282,24 @@ def _until(condition, seconds=5.0):
             return True
         time.sleep(0.01)
     return False
+
+
+def test_an_album_waiting_for_lyrics_stays_listed_when_its_folder_is_renamed(nas, front, monkeypatch):
+    work, folder = nas.album.parent, nas.library / "Old"
+    folder.mkdir()
+    make_flac(folder / "01.flac", artist="IU", title="Blueming")
+    state.AlbumState(folder, done=["rip", "tags", "finish"]).save()
+    state.remember_waiting(work, folder)
+    renamed = nas.library / "New"
+
+    class Renaming(type(front())):
+        def supports(self, feature):
+            return feature == "tag_editor"
+
+        def edit_tags(self, there, moved=None):
+            moved(there.rename(renamed))
+            raise KeyboardInterrupt            # stopped before the editor returns
+    ui.use(Renaming())
+    with pytest.raises(KeyboardInterrupt):
+        app.edit_tags_only(nas.session, folder)
+    assert state.waiting_for_lyrics(work) == [renamed]

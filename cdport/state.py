@@ -150,6 +150,18 @@ def remember_waiting(work_dir: Path, folder: Path) -> None:
     _write_waiting(work_dir, folders + [folder])
 
 
+def renamed_waiting(work_dir: Path, old: Path, new: Path) -> None:
+    """The tag editor renamed an album's folder: the list follows, or the
+    album would be gone from it (waiting_for_lyrics leaves out folders that
+    are not there). Nothing changes for an album not listed."""
+    try:
+        listed = json.loads(_waiting_path(work_dir).read_text(encoding="utf-8")).get("albums", [])
+    except (OSError, ValueError, AttributeError):
+        return
+    if str(old) in listed:
+        _write_waiting(work_dir, [new if f == str(old) else Path(f) for f in listed if isinstance(f, str)])
+
+
 def forget_waiting(work_dir: Path, folder: Path) -> None:
     folders = [f for f in waiting_for_lyrics(work_dir) if f != folder]
     _write_waiting(work_dir, folders)

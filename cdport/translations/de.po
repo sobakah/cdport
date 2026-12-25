@@ -954,6 +954,10 @@ msgid "stop here (continue later)"
 msgstr "hier aufhören (später weitermachen)"
 
 #: app.py
+msgid "Could not note the album's new folder for its lyrics: {reason}"
+msgstr "Der neue Ordner des Albums konnte nicht für die Liedtexte vorgemerkt werden: {reason}"
+
+#: app.py
 msgid "Editor"
 msgstr "Editor"
 

@@ -1383,7 +1383,12 @@ def tags_step(session: Session, album: AlbumState, direct: bool = False) -> bool
             # Each save that renames it tells at once: the run may be stopped
             # before the editor returns, and its resume hint needs the folder.
             def follow(folder: Path) -> None:
-                album.folder = folder
+                old, album.folder = album.folder, folder
+                if session.work_dir:
+                    try:
+                        state.renamed_waiting(session.work_dir, old, folder)
+                    except OSError as exc:
+                        ui.warn(tr("Could not note the album's new folder for its lyrics: {reason}", reason=exc))
             while True:
                 album.folder, then = ui.edit_tags(album.folder, moved=follow)
                 if then != "cover":
