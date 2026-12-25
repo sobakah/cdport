@@ -513,7 +513,7 @@ def remember(path: Path, values: dict[str, Any]) -> None:
     if path.exists():
         data = json.loads(path.read_text(encoding="utf-8"))
         if not isinstance(data, dict):
-            raise ValueError("the top level is not an object")
+            raise ValueError(tr("the top level is not an object"))
     _update_nested(data, values)
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(".tmp")

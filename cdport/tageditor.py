@@ -306,7 +306,7 @@ def _renames(folder: Path, current: dict, edit: dict,
                 number = match.group(0).split(".", 1)[-1] if disc else match.group(0)
                 entry["newFile"] = disc + number + cyanrip_name(new["title"]) + suffix
             elif new["title"] != old["title"]:
-                entry["kept"] = "its name was not made from the title by cyanrip"
+                entry["kept"] = tr("its name was not made from the title by cyanrip")
         files.append(entry)
     folder_name = None
     if (edit["album"] != current["album"] or comment) and current["album"]:

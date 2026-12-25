@@ -280,7 +280,7 @@ def check_build_dir(build: Path, source: Path) -> str | None:
     if build.exists() and not build.is_dir():
         return tr("{path} is a file", path=build)
     if build.is_dir() and any(build.iterdir()) and not (build / "meson-private").is_dir():
-        return f"{build} is not empty and not a meson build folder"
+        return tr("{path} is not empty and not a meson build folder", path=build)
     return None
 
 

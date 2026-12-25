@@ -1157,7 +1157,7 @@ def measure_offset(session: Session, device: str) -> int | None:
                 "cyanrip found {offset}, but only {n} tracks confirm it; cdport saves an offset on its own "
                 "from {minimum} on. Another disc with more tracks in the AccurateRip database gives more certainty.",
                 confidence, offset=f"{offset:+d}", minimum=MIN_OFFSET_CONFIDENCE))
-    answer = ui.choose(tr("Then"), [("u", f"use {offset:+d} and save it"),
+    answer = ui.choose(tr("Then"), [("u", tr("use {offset} and save it", offset=f"{offset:+d}")),
                                 ("b", tr("back to the offset choices"))], default="b")
     return offset if answer == "u" else None
 

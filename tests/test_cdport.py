@@ -6077,6 +6077,49 @@ def test_in_german_the_terminal_asks_in_german_and_takes_j_for_yes(monkeypatch, 
     assert ui.confirm("?") is True    # the English key still works
 
 
+def test_reasons_and_covers_inside_a_german_message_are_german(tmp_path, monkeypatch):
+    """Short texts put into another message, or offered as a choice, were once left out of tr()."""
+    from cdport import i18n
+    i18n.set_default("de")
+    front_image = {**UNTYPED, "types": ["Front"], "front": True}
+    fake_archive(monkeypatch, [front_image], [GROUP_FRONT])
+    assert [c.description for c in cover.candidates(RELEASE)] == ["Frontcover dieses Releases",
+                                                                  "Frontcover einer anderen Ausgabe des Albums"]
+    assert cover.group_candidates(GROUP)[0].description == "Frontcover des Albums"
+    fake_archive(monkeypatch, [UNTYPED], [])
+    assert cover.candidates(RELEASE)[0].description == "einziges Bild dieses Releases (nicht als Cover markiert)"
+
+    folder = _ripped_album(tmp_path, titles=("A",))
+    (folder / "01 - A.flac").rename(folder / "one.flac")
+    album = tageditor.read_album(folder)
+    edit = tageditor.read_album(folder)
+    edit["tracks"][0]["title"] = "B"
+    assert tageditor._renames(folder, album, edit)[0][0]["kept"] == "Name stammt nicht von cyanrip"
+
+    config_file = tmp_path / "config.json"
+    config_file.write_text("[]", encoding="utf-8")
+    with pytest.raises(ValueError, match="kein JSON-Objekt"):
+        config.remember(config_file, {"language": "de"})
+    assert "kein Build-Ordner von Meson" in install.check_build_dir(folder, tmp_path / "src")
+    server = lyrembed_server.Server("http://nas.local", "k", send=lambda request, timeout: (401, b"{}"))
+    with pytest.raises(lyrembed_server.ServerError, match="Schlüssel ungültig"):
+        server.info()
+    assert tools.start_problem([sys.executable, "-c", "raise SystemExit(3)"]) == "Exit-Code 3"
+    fake_ls_remote(monkeypatch, code=128)
+    with pytest.raises(selfupdate.UpdateError, match="git endete mit Exit-Code 128"):
+        REAL_LATEST()
+
+
+def test_a_doubtful_offset_is_offered_in_german(tmp_path, monkeypatch, front):
+    from cdport import i18n
+    i18n.set_default("de")
+    monkeypatch.setattr(app.proc, "run_tail",
+                        lambda cmd, **kwargs: (0, ["Drive offset of +6 found (confidence: 1)!"]))
+    page_front = front(["u"])
+    assert app.measure_offset(offset_session(tmp_path), "/dev/sr0") == 6
+    assert page_front.questions[0][2]["options"][0] == ("u", "+6 verwenden und speichern")
+
+
 def test_what_programs_read_stays_english(tmp_path, monkeypatch, capsys):
     """lyrembed, Jewelcase and the D-Bus service read these lines; --help and
     the D-Bus service are for programs too."""

@@ -23,6 +23,8 @@ All notable changes to cdport are documented here. The format follows
 - **A cover that can't be downloaded no longer holds you up.** After a failed download, Enter goes
   on without a cover; if the archive didn't answer at all, you can look again. A connection cut off
   halfway no longer ends cdport.
+- Some choices and error reasons stayed English in German: the covers cdport offers, saving a
+  measured drive offset, and why a file keeps its name or a tool doesn't start.
 - If cyanrip stops because the Cover Art Archive sent it something that isn't a picture, cdport
   offers to rip without cyanrip's cover. The cover step still looks for one after the rip.
 

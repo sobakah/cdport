@@ -72,7 +72,7 @@ def start_problem(cmd: list[str]) -> str | None:
     if result.returncode == 0:
         return None
     lines = (result.stderr or result.stdout).strip().splitlines()
-    return lines[-1] if lines else f"exit code {result.returncode}"
+    return lines[-1] if lines else tr("exit code {code}", code=result.returncode)
 
 
 # The options of 'flatpak run' that take a value, which may also follow as

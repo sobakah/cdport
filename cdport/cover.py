@@ -140,14 +140,14 @@ def candidates(release_id: str) -> list[Candidate]:
     images = _images("release", release_id)
     fronts = [i for i in images if i.get("front")]
     if fronts:
-        found.append(_candidate("front cover of this release", fronts[0]))
+        found.append(_candidate(tr("front cover of this release"), fronts[0]))
     elif len(images) == 1 and not images[0].get("types"):
-        found.append(_candidate("this release's only image (not marked as a cover)", images[0]))
+        found.append(_candidate(tr("this release's only image (not marked as a cover)"), images[0]))
     group = release_group(release_id)
     if group:
         for image in _images("release-group", group):
             if image.get("front"):
-                found.append(_candidate("front cover of another edition of the album", image))
+                found.append(_candidate(tr("front cover of another edition of the album"), image))
                 break
     unique: list[Candidate] = []
     for c in found:
@@ -160,7 +160,7 @@ def group_candidates(group_id: str) -> list[Candidate]:
     """The front cover of a release group (album), for tracks without a release ID."""
     for image in _images("release-group", group_id):
         if image.get("front"):
-            return [_candidate("front cover of the album", image)]
+            return [_candidate(tr("front cover of the album"), image)]
     return []
 
 

@@ -80,7 +80,7 @@ class Server:
         if status >= 400:
             said = answer.get("error") if isinstance(answer, dict) else ""
             if status == 401:
-                said = said or "the key was refused"
+                said = said or tr("the key was refused")
                 raise ServerError(tr("{server} refused cdport's key (lyrembed.server_key): {reason}", server=self.address, reason=said), status)
             raise ServerError(tr("{server} answered {status}: {reason}", server=self.address, status=status,
                                   reason=said or tr("no reason given")), status)

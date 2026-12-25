@@ -60,7 +60,7 @@ def latest(timeout: float = 30) -> str:
     except OSError as exc:
         raise UpdateError(tr("git didn't start: {reason}", reason=exc)) from None
     if result.returncode != 0:
-        last = (result.stderr.strip().splitlines() or [f"git ended with code {result.returncode}"])[-1]
+        last = (result.stderr.strip().splitlines() or [tr("git ended with exit code {code}", code=result.returncode)])[-1]
         raise UpdateError(last.removeprefix("fatal: "))
     tags = [tuple(int(n) for n in m.groups()) for line in result.stdout.splitlines() if (m := _TAG.search(line))]
     if not tags:

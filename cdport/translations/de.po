@@ -838,6 +838,10 @@ msgstr[1] ""
 "erst ab {minimum}. Sicherer ist eine CD, von der AccurateRip mehr Titel kennt."
 
 #: app.py
+msgid "use {offset} and save it"
+msgstr "{offset} verwenden und speichern"
+
+#: app.py
 msgid "back to the offset choices"
 msgstr "zurück zur Offset-Auswahl"
 
@@ -1083,7 +1087,7 @@ msgstr "Fehler auf dem Server (siehe oben)"
 msgid "lyrembed failed: {reason}."
 msgstr "lyrembed ist fehlgeschlagen: {reason}."
 
-#: app.py disc.py ui.py static/app.js
+#: app.py disc.py tools.py ui.py static/app.js
 msgid "exit code {code}"
 msgstr "Exit-Code {code}"
 
@@ -1536,6 +1540,10 @@ msgstr "Probleme in {file}:"
 msgid "These settings use their defaults; the others apply."
 msgstr "Für diese Einstellungen gelten die Standardwerte; die übrigen werden übernommen."
 
+#: config.py
+msgid "the top level is not an object"
+msgstr "die Datei enthält kein JSON-Objekt"
+
 #: cover.py
 msgid "{address}: HTTP {code} (MusicBrainz is busy; try again later)"
 msgstr "{address}: HTTP {code} (MusicBrainz ist überlastet; bitte später erneut versuchen)"
@@ -1547,6 +1555,22 @@ msgstr "unerwartete Antwort vom Cover Art Archive: {reason}"
 #: cover.py isrc.py musicbrainz.py
 msgid "unexpected answer from MusicBrainz: {reason}"
 msgstr "unerwartete Antwort von MusicBrainz: {reason}"
+
+#: cover.py
+msgid "front cover of this release"
+msgstr "Frontcover dieses Releases"
+
+#: cover.py
+msgid "this release's only image (not marked as a cover)"
+msgstr "einziges Bild dieses Releases (nicht als Cover markiert)"
+
+#: cover.py
+msgid "front cover of another edition of the album"
+msgstr "Frontcover einer anderen Ausgabe des Albums"
+
+#: cover.py
+msgid "front cover of the album"
+msgstr "Frontcover des Albums"
 
 #: cover.py
 msgid "not a JPEG or PNG picture"
@@ -1872,6 +1896,10 @@ msgid "the build folder must differ from the source folder"
 msgstr "Quellordner und Build-Ordner müssen verschieden sein"
 
 #: install.py
+msgid "{path} is not empty and not a meson build folder"
+msgstr "{path} ist nicht leer und kein Build-Ordner von Meson"
+
+#: install.py
 msgid "Where should cyanrip be cloned and built? Both folders stay for updates and rebuilds."
 msgstr ""
 "Wohin soll der Quellcode von cyanrip, und wo soll es gebaut werden? Beide Ordner bleiben für "
@@ -2012,6 +2040,10 @@ msgid "{server} does not answer: {reason}"
 msgstr "{server} antwortet nicht: {reason}"
 
 #: lyrembed_server.py
+msgid "the key was refused"
+msgstr "Schlüssel ungültig"
+
+#: lyrembed_server.py
 msgid "{server} refused cdport's key (lyrembed.server_key): {reason}"
 msgstr "{server} lehnt den Schlüssel von cdport ab (lyrembed.server_key): {reason}"
 
@@ -2106,6 +2138,10 @@ msgstr "git ist nicht installiert"
 #: selfupdate.py
 msgid "git didn't start: {reason}"
 msgstr "git konnte nicht gestartet werden: {reason}"
+
+#: selfupdate.py
+msgid "git ended with exit code {code}"
+msgstr "git endete mit Exit-Code {code}"
 
 #: selfupdate.py
 msgid "no releases found"
@@ -2210,6 +2246,10 @@ msgstr "Titel {number} braucht einen Namen und einen Künstler; lyrembed sucht m
 #: tageditor.py
 msgid "The album needs a name."
 msgstr "Das Album braucht einen Namen."
+
+#: tageditor.py
+msgid "its name was not made from the title by cyanrip"
+msgstr "Name stammt nicht von cyanrip"
 
 #: tageditor.py
 msgid "“{name}…” is too long for a file name; shorten the title or album."
