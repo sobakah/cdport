@@ -152,6 +152,12 @@ class TagFile:
         `set_other`, this adds a tag."""
         raise NotImplementedError
 
+    def add(self, name: str, value: str) -> None:
+        """Set a tag the file may not have yet, under its Vorbis name
+        ("MUSICBRAINZ_ALBUMID"); "" removes it. Only for the tags of a
+        release (releasetags): the editor adds no new kinds."""
+        raise NotImplementedError
+
     def save(self) -> None:
         try:
             self._save()
@@ -260,6 +266,9 @@ class VorbisTags(TagFile):
         self._set("isrc", list(isrcs))
         return list(isrcs)
 
+    def add(self, name: str, value: str) -> None:
+        self._set(name.lower(), [value] if value else [])
+
 
 class FlacTags(VorbisTags):
     """FLAC: Vorbis comments, and pictures in blocks of their own."""
@@ -306,6 +315,10 @@ _ID3_NAMES = {
     "TSOA": "ALBUMSORT", "TSOT": "TITLESORT", "TSOC": "COMPOSERSORT", "TCMP": "COMPILATION",
 }
 _ID3_TIMESTAMP_NAMES = {"ORIGINALDATE", "RELEASEDATE", "TDEN", "TDTG"}
+
+
+# Picard's names for the IDs, in ID3's TXXX frames and MP4's freeform atoms.
+_ID_NAMES = {"MUSICBRAINZ_ALBUMID": "MusicBrainz Album Id", "MUSICBRAINZ_TRACKID": "MusicBrainz Track Id"}
 
 
 class Id3Tags(TagFile):
@@ -431,6 +444,23 @@ class Id3Tags(TagFile):
         tags.delall("TSRC")
         tags.add(TSRC(encoding=3, text=values))
         return values
+
+    def add(self, name: str, value: str) -> None:
+        from mutagen.id3 import TXXX, Frames
+
+        tags = self._tags()
+        self._names = None
+        frame_id = next((f for f, known in _ID3_NAMES.items() if known == name), None)
+        if frame_id:
+            tags.delall(frame_id)
+            if value:
+                tags.add(Frames[frame_id](encoding=3, text=[value]))
+            return
+        desc = _ID_NAMES.get(name, name)
+        for frame in self._txxx(desc.upper()) + self._txxx(name):  # FFmpeg, so cyanrip, writes the Vorbis name
+            tags.delall(frame.HashKey)
+        if value:
+            tags.add(TXXX(encoding=3, desc=desc, text=[value]))
 
     def _save(self) -> None:
         version = self.audio.tags.version[1] if self.audio.tags is not None else 4
@@ -580,6 +610,13 @@ class Mp4Tags(TagFile):
         self._put(self._tags(), _MP4_ISRC, [MP4FreeForm(code.encode("utf-8"), dataformat=AtomDataType.UTF8)
                                              for code in isrcs])
         return list(isrcs)
+
+    def add(self, name: str, value: str) -> None:
+        from mutagen.mp4 import AtomDataType, MP4FreeForm
+
+        self._names = None
+        self._put(self._tags(), _FREEFORM + _ID_NAMES.get(name, name),
+                  [MP4FreeForm(value.encode("utf-8"), dataformat=AtomDataType.UTF8)] if value else [])
 
 
 _MP4_ISRC = _FREEFORM + "ISRC"

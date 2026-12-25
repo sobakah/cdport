@@ -122,8 +122,8 @@ cdport/
   install.py          cyanrip: packages, source build, update check
   selfupdate.py       cdport's own updates
   covertool.py        The cover step and cdport-cover
-  cover, musicbrainz, isrc, lyrembed_server, audiotags, tageditor    No UI: Cover Art Archive,
-                      release search, ISRCs after a rip, lyrembed's network API, tags of all
+  cover, musicbrainz, releasetags, isrc, lyrembed_server, audiotags, tageditor    No UI: Cover Art
+                      Archive, release search, a release's tags for a rip without any, ISRCs after a rip, lyrembed's network API, tags of all
                       formats under one set of names, the page's editor
   web.py, static/     The page (base.css, icons.js and vendor/ are lyrembed's)
   dbus_service.py, desktop.py    The D-Bus interface, the app-menu entry
@@ -283,6 +283,17 @@ never add contact details without asking the owner.
   replacements). A changed track number renames nothing. The `.cue`'s FILE lines follow.
 - A save that renames the folder calls `edit_tags`'s `moved` at once, so the flow knows the folder even if
   it's stopped before Continue.
+
+### A disc ripped while MusicBrainz was down
+
+- `rip.parse_preview` recognises it (`musicbrainz_down`); a second preview with `-N` names the disc ID and TOC,
+  which the failed one doesn't. `AlbumState.disc` keeps that link until a release is applied.
+- `app.release_step` runs before the cover, while the tags are open. It isn't one of `state.STEPS`, as
+  Jewelcase reads those. A disc ripped without MusicBrainz on purpose (`n`) isn't remembered.
+- The lookup sends the TOC along: for a disc ID MusicBrainz lacks, it answers with releases of similar
+  lengths and without an `id`. Those are suggestions, so never the default.
+- `releasetags` gives the names and tags cyanrip would have given, through `tageditor.save`, whose
+  `release` is the one way it adds new kinds of tags.
 
 ### Lyrics and lyrembed
 

@@ -10,8 +10,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from . import (config, container, cover, covertool, disc, install, isrc, library, lyrembed_server, lyrics,
-               musicbrainz, proc, rip, selfupdate, state, tags, tools, ui)
+from . import (audiotags, config, container, cover, covertool, disc, install, isrc, library, lyrembed_server, lyrics,
+               musicbrainz, proc, releasetags, rip, selfupdate, state, tageditor, tags, tools, ui)
 from .config import expand
 from .i18n import mark, tr, trn
 from .state import AlbumState
@@ -484,7 +484,7 @@ def offer_staging_cleanup(session: Session) -> None:
 START = "start"
 ALBUM_TARGETS = (START, "cover", "tags", "lyrics", "finish")
 # The steps of an album (state.STEPS, and the cover) as people read them.
-STEP_NAMES = mark({"rip": "Rip", "cover": "Cover", "tags": "Tags", "lyrics": "Lyrics", "finish": "Finish"})
+STEP_NAMES = mark({"rip": "Rip", "release": "Release", "cover": "Cover", "tags": "Tags", "lyrics": "Lyrics", "finish": "Finish"})
 
 
 def step_name(step: str | None) -> str:
@@ -513,7 +513,8 @@ def start(session: Session, returning: bool = False) -> AlbumState | None:
         images = {}
         for i, album in enumerate(unfinished, 1):
             options.append((str(i), tr("continue {album}", album=album.folder.name) + "\n      "
-                            + tr("next: {step}", step=step_name(album.next_step()))))
+                            + tr("next: {step}", step=step_name(
+                                "release" if release_wanted(album) else album.next_step()))))
             images[str(i)] = {"album": str(album.folder)}
         options += [("o", tr("open an album folder, to continue with its open steps")),
                     ("t", tr("edit the tags of an album folder")),
@@ -741,6 +742,10 @@ def preview_and_rip(session: Session, device: str) -> AlbumState | None:
     disc_tracks: tuple[int, int] | None = None
     submission_url = ""
     no_cover = False  # after a rip that failed only because of cyanrip's cover download
+    # MusicBrainz did not answer: the disc is ripped without it, and disc_link
+    # goes into the album's state, to find the release once it does.
+    offline = False
+    disc_link = ""
     again = False  # rip without asking: the answer after such a rip
     while True:
         if shown is None or refresh:  # the first time, and after another release or tags
@@ -750,6 +755,14 @@ def preview_and_rip(session: Session, device: str) -> AlbumState | None:
                                 no_musicbrainz=no_mb, tags=typed)
             ui.tool_end("cyanrip", shown.code)
             disc_tracks = shown.tracks or disc_tracks
+            disc_link = shown.submission_url or disc_link
+            if shown.musicbrainz_down and not no_mb:
+                # Asked first: cyanrip names the disc's ID only without
+                # MusicBrainz (-N), which is also how it can be ripped now.
+                offline, no_mb, release, refresh = True, True, "", True
+                ui.warn(tr("MusicBrainz doesn't answer. You can rip the disc all the same: the album stays in the "
+                           "rip folder, and cdport remembers the disc to look its release up later."))
+                continue
             if shown.disc_unknown and shown.submission_url:
                 submission_url = shown.submission_url
             elif not (release or no_mb or typed) and (shown.code == 0 or shown.releases):
@@ -771,9 +784,11 @@ def preview_and_rip(session: Session, device: str) -> AlbumState | None:
                    for i, (mbid, label) in enumerate(shown.releases, 1)]
         covers = {str(i): {"url": cover.release_thumbnail(mbid)} for i, (mbid, _) in enumerate(shown.releases, 1)}
         if not (shown.needs_tags or shown.releases):
-            options.append(("r", tr("rip")))
+            options.append(("r", tr("rip now, and look the release up later") if offline else tr("rip")))
         by_release = not shown.disc_unknown or install.takes_release_for_unknown_disc(session.cyanrip_version)
-        if by_release:
+        if offline:
+            options.append(("l", tr("ask MusicBrainz again")))
+        elif by_release:
             options += [
                 ("s", tr("search MusicBrainz for the release (album and artist)")),
                 ("m", tr("pick a MusicBrainz release (list number, release ID or link)")),
@@ -782,11 +797,12 @@ def preview_and_rip(session: Session, device: str) -> AlbumState | None:
             ui.dim(tr("cyanrip {version} takes a MusicBrainz release only for discs MusicBrainz knows "
                       "({newer} or newer: for any disc); type the tags in instead.",
                       version=session.cyanrip_version, newer=install.RELEASE_FOR_UNKNOWN_DISC))
-        if submission_url:
+        if submission_url and not offline:
             options.append(("l", tr("look the disc up on MusicBrainz again (after adding it there)")))
+        options.append(("t", tr("type in the tags (album, artist, year, track titles)")))
+        if not offline:
+            options.append(("n", tr("rip without MusicBrainz metadata")))
         options += [
-            ("t", tr("type in the tags (album, artist, year, track titles)")),
-            ("n", tr("rip without MusicBrainz metadata")),
             ("p", tr("rip securely with paranoia instead (about twice as slow)") if mode == "fast"
              else tr("rip fast instead (checked with AccurateRip)")),
             ("b", tr("back to disc detection")),
@@ -819,7 +835,7 @@ def preview_and_rip(session: Session, device: str) -> AlbumState | None:
             continue
         if answer == "l":
             # As a new disc detection would: by the disc ID alone.
-            release, no_mb, typed = "", False, None
+            release, no_mb, typed, offline = "", False, None, False
             continue
         if answer == "t":
             typed = ask_tags(typed, disc_tracks)
@@ -836,7 +852,10 @@ def preview_and_rip(session: Session, device: str) -> AlbumState | None:
 
         ui.step(2, tr("Rip"))
         fast = mode == "fast" and shown.accuraterip == "found"
-        if mode == "fast" and not fast:
+        if mode == "fast" and shown.accuraterip == "error":
+            ui.info(tr("AccurateRip doesn't answer, so a fast rip could not be checked: ripping securely "
+                       "with paranoia."))
+        elif mode == "fast" and not fast:
             ui.info(tr("This disc is not in the AccurateRip database, so a fast rip could not be "
                        "checked: ripping securely with paranoia."))
         session.work_dir.mkdir(parents=True, exist_ok=True)
@@ -866,7 +885,7 @@ def preview_and_rip(session: Session, device: str) -> AlbumState | None:
                 raise Quit(1)
             continue
         ui.tool_end("cyanrip", 0)
-        album = AlbumState(folder)
+        album = AlbumState(folder, disc=disc_link if offline else None)
         album.mark("rip")
         ui.success(tr("Ripped to {folder}", folder=ui.tilde(folder)))
         if leftover:
@@ -1007,15 +1026,21 @@ def search_release(typed: rip.ManualTags | None, tracks: tuple[int, int] | None)
     if not found:
         ui.warn(tr("MusicBrainz found no such release."))
         return ""
+    options, covers = release_options(found, tracks)
+    options.append(("n", tr("none of these")))
+    answer = ui.choose(tr("Which release is it"), options, default="1", info={"images": covers})
+    return "" if answer == "n" else found[int(answer) - 1].id
+
+
+def release_options(found: list[musicbrainz.Release], tracks: tuple[int, int] | None
+                    ) -> tuple[list[tuple[str, str]], dict[str, dict[str, str]]]:
+    """Releases to choose from, numbered from 1, and their covers for a page."""
     count = tracks[1] - tracks[0] + 1 if tracks else None
     options = []
     for i, r in enumerate(found, 1):
         same = "  ← " + tr("same track count as the disc") if count in r.track_counts else ""
         options.append((str(i), f"{r.label}{same}\n      {r.page}"))
-    options.append(("n", tr("none of these")))
-    covers = {str(i): {"url": cover.release_thumbnail(r.id)} for i, r in enumerate(found, 1)}
-    answer = ui.choose(tr("Which release is it"), options, default="1", info={"images": covers})
-    return "" if answer == "n" else found[int(answer) - 1].id
+    return options, {str(i): {"url": cover.release_thumbnail(r.id)} for i, r in enumerate(found, 1)}
 
 
 def ask_tags(previous: rip.ManualTags | None, tracks: tuple[int, int] | None) -> rip.ManualTags | None:
@@ -1159,6 +1184,116 @@ def ask_offset(prompt: str) -> int | None:
         return None
 
 
+# --- The release of a disc ripped while MusicBrainz did not answer -------------
+MAX_SUGGESTIONS = 10
+
+
+def release_wanted(album: AlbumState) -> bool:
+    """Whether the album still waits for its release. Not once its tags are
+    done: the user has typed them in or settled for what is there."""
+    return album.disc is not None and album.is_open("tags")
+
+
+def release_step(session: Session, album: AlbumState) -> None:
+    """Look the disc up as if it were in the drive, and give the album the
+    tags and names of the release the user picks. Raises ui.Jump(START) to
+    leave it for later."""
+    assert album.disc is not None
+    ui.step(None, tr("Release"), key="release")
+    disc_info = musicbrainz.Disc.from_link(album.disc)
+    found: list[musicbrainz.Release] = []
+    exact = answered = False
+    look_up = True
+    while True:
+        if look_up:
+            look_up = False
+            ui.dim(tr("Looking the disc up on MusicBrainz…"))
+            try:
+                found, exact = musicbrainz.disc_releases(disc_info)
+                answered = True
+            except cover.CoverError as exc:
+                found, exact, answered = [], False, False
+                ui.warn(tr("MusicBrainz still doesn't answer: {reason}", reason=exc))
+            if found and not exact:
+                found = found[:MAX_SUGGESTIONS]
+                ui.warn(tr("MusicBrainz doesn't know this disc. These releases have tracks of about the same "
+                           "length; compare them with what you have."))
+            elif answered and not found:
+                ui.warn(tr("MusicBrainz doesn't know this disc. Search for its release."))
+            if answered and not exact and album.disc:
+                ui.info(tr("To add this disc to MusicBrainz later: {link}", link=album.disc))
+        options, covers = release_options(found, disc_info.tracks)
+        options += [("s", tr("search MusicBrainz for the release (album and artist)")),
+                    ("m", tr("enter a MusicBrainz release (ID or link)")),
+                    ("l", tr("look the disc up again")),
+                    ("c", tr("go on without a release (type the tags in yourself)")),
+                    ("b", tr("leave the album for later (back to the start)"))]
+        default = "1" if exact and found else "s" if answered else "b"
+        answer = ui.choose(tr("Which release is it"), options, default=default, info={"images": covers})
+        if answer == "b":
+            raise ui.Jump(START)
+        if answer == "c":
+            return
+        if answer == "l":
+            look_up = True
+            continue
+        if answer == "s":
+            release = search_release(_known_tags(album.folder), disc_info.tracks)
+        elif answer == "m":
+            text = ui.ask(tr("Release ID or link (empty to go back)"))
+            release = musicbrainz.parse_release(text)
+            if text and (not release or release.isdigit()):
+                ui.warn(tr("That is not a MusicBrainz release ID or link."))
+                continue
+        else:
+            release = found[int(answer) - 1].id
+        if release and use_release(session, album, release, disc_info.id):
+            return
+
+
+def _known_tags(folder: Path) -> rip.ManualTags | None:
+    """What was typed in before the rip, to search with."""
+    try:
+        first = tags.read_tags(tags.audio_files(folder)[0])
+    except (tags.TagReadError, IndexError):
+        return None
+    album = first.get("album", "")
+    return None if tags.is_placeholder(album) else rip.ManualTags(album, first.get("albumartist", ""))
+
+
+def use_release(session: Session, album: AlbumState, release_id: str, disc_id: str) -> bool:
+    """Tag the album from the release; False (said why) to choose again."""
+    try:
+        release = musicbrainz.fetch_release(release_id)
+        discs = releasetags.discs(album.folder, release, disc_id)
+        medium = discs[0]
+        if len(discs) > 1:
+            options = [(str(i), tr("disc {number}", number=m.get("position"))
+                        + (f": {m['title']}" if m.get("title") else "")
+                        + "\n      " + " / ".join(t.get("title", "") for t in (m.get("tracks") or [])[:3]) + " …")
+                       for i, m in enumerate(discs, 1)]
+            medium = discs[int(ui.choose(tr("Which of its discs is it"), options, default="1")) - 1]
+        scheme = session.cfg["cyanrip"]["dir_scheme"]
+        folder = releasetags.apply(album.folder, release, medium,
+                                   comment_in_name=scheme in ("", config.DEFAULT_CONFIG["cyanrip"]["dir_scheme"]))
+    except cover.NotFound:
+        ui.warn(tr("MusicBrainz has no release with this ID."))
+        return False
+    except cover.CoverError as exc:
+        ui.warn(tr("Cannot get the release from MusicBrainz: {reason}", reason=exc))
+        return False
+    except (releasetags.NoFit, tageditor.TagEditError, audiotags.TagError, OSError) as exc:
+        ui.error(tr("The album did not get the release's tags: {reason}", reason=exc))
+        return False
+    album.folder = folder
+    album.disc = None
+    album.save()
+    ui.success(tr("Tagged as {release}; the album is now in {folder}", release=release.get("title", ""),
+                  folder=ui.tilde(folder)))
+    add_isrcs(folder)
+    return True
+
+
 # --- 3.-5. -------------------------------------------------------------------
 def show_album(album: AlbumState, now: str) -> None:
     """The album and its steps for a front end, which lets the user jump."""
@@ -1177,11 +1312,17 @@ def continue_album(session: Session, album: AlbumState, first: str | None = None
         return
     # The cover comes first every time an album is worked on in order: after
     # a rip, and whenever it is opened again (resumed, or given as a folder).
-    step = "cover" if guided else first
+    # Before it only the release a rip without MusicBrainz still lacks: the
+    # cover and the lyrics are found by its tags.
+    step = "release" if first is None and release_wanted(album) else "cover" if guided else first
     jumped = not guided
     while step is not None:
         show_album(album, step)
         try:
+            if step == "release":
+                release_step(session, album)
+                step = "cover"
+                continue
             if step == "cover":
                 ui.step(None, tr("Cover"), key="cover")
                 offer_cover(album.folder)
@@ -1200,7 +1341,7 @@ def continue_album(session: Session, album: AlbumState, first: str | None = None
             if jump.target not in ALBUM_TARGETS or jump.target == START:
                 raise
             if jump.target == "cover":
-                resume = step if step != "cover" else resume
+                resume = step if step not in ("release", "cover") else resume
             else:
                 jumped = True
             step = jump.target

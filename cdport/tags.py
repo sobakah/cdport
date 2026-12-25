@@ -37,6 +37,11 @@ def open_editor(editor: Editor, folder: Path) -> proc.Launched:
     return proc.launch(container.flatpak_on_host(expand_command(editor.command, folder, audio_files(folder))))
 
 
+def is_placeholder(album: str) -> bool:
+    """cyanrip's name for a disc without tags: "Unknown disc (ABCD)"."""
+    return album.startswith("Unknown disc")
+
+
 class TagReadError(Exception):
     """Tags cannot be read (mutagen missing, or a broken file)."""
 

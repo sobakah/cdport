@@ -242,6 +242,10 @@ msgstr "Gelöscht."
 msgid "Rip"
 msgstr "Rippen"
 
+#: app.py
+msgid "Release"
+msgstr "Veröffentlichung"
+
 #: app.py covertool.py
 msgid "Cover"
 msgstr "Cover"
@@ -412,6 +416,14 @@ msgid "disc info and MusicBrainz match"
 msgstr "CD-Infos und MusicBrainz-Treffer"
 
 #: app.py
+msgid ""
+"MusicBrainz doesn't answer. You can rip the disc all the same: the album stays in the rip "
+"folder, and cdport remembers the disc to look its release up later."
+msgstr ""
+"MusicBrainz antwortet nicht. Sie können die CD trotzdem rippen: Das Album bleibt im Rip-Ordner, "
+"und cdport merkt sich die CD, um ihre Veröffentlichung später nachzuschlagen."
+
+#: app.py
 msgid "MusicBrainz knows this disc now."
 msgstr "MusicBrainz kennt diese CD jetzt."
 
@@ -437,8 +449,16 @@ msgid "Rip settings: {settings}"
 msgstr "Rip-Einstellungen: {settings}"
 
 #: app.py
+msgid "rip now, and look the release up later"
+msgstr "jetzt rippen und die Veröffentlichung später nachschlagen"
+
+#: app.py
 msgid "rip"
 msgstr "rippen"
+
+#: app.py
+msgid "ask MusicBrainz again"
+msgstr "MusicBrainz noch einmal fragen"
 
 #: app.py
 msgid "search MusicBrainz for the release (album and artist)"
@@ -492,6 +512,13 @@ msgstr "Listennummer, ID oder Link der Veröffentlichung (leer, um zurückzugehe
 msgid "That is neither a list number nor a MusicBrainz release ID or link."
 msgstr ""
 "Das ist weder eine Listennummer noch eine ID oder ein Link einer MusicBrainz-Veröffentlichung."
+
+#: app.py
+msgid ""
+"AccurateRip doesn't answer, so a fast rip could not be checked: ripping securely with paranoia."
+msgstr ""
+"AccurateRip antwortet nicht, ein schneller Rip ließe sich also nicht prüfen: Es wird sicher mit "
+"Paranoia gerippt."
 
 #: app.py
 msgid ""
@@ -706,10 +733,6 @@ msgstr "MusicBrainz lässt sich nicht durchsuchen: {reason}"
 msgid "MusicBrainz found no such release."
 msgstr "MusicBrainz hat keine solche Veröffentlichung gefunden."
 
-#: app.py
-msgid "same track count as the disc"
-msgstr "so viele Titel wie die CD"
-
 #: app.py covertool.py
 msgid "none of these"
 msgstr "keine davon"
@@ -717,6 +740,10 @@ msgstr "keine davon"
 #: app.py
 msgid "Which release is it"
 msgstr "Welche Veröffentlichung ist es"
+
+#: app.py
+msgid "same track count as the disc"
+msgstr "so viele Titel wie die CD"
 
 #: app.py
 msgid "Album (empty: no tags of your own)"
@@ -837,6 +864,74 @@ msgstr "Offset {offset} gilt für diesen Rip, aber das Speichern ist fehlgeschla
 #: app.py
 msgid "“{answer}” is not a whole number of samples."
 msgstr "„{answer}“ ist keine ganze Zahl von Samples."
+
+#: app.py
+msgid "Looking the disc up on MusicBrainz…"
+msgstr "Die CD wird auf MusicBrainz nachgeschlagen …"
+
+#: app.py
+msgid "MusicBrainz still doesn't answer: {reason}"
+msgstr "MusicBrainz antwortet noch immer nicht: {reason}"
+
+#: app.py
+msgid ""
+"MusicBrainz doesn't know this disc. These releases have tracks of about the same length; "
+"compare them with what you have."
+msgstr ""
+"MusicBrainz kennt diese CD nicht. Die Titel dieser Veröffentlichungen sind etwa gleich lang; "
+"vergleichen Sie sie mit Ihrer CD."
+
+#: app.py
+msgid "MusicBrainz doesn't know this disc. Search for its release."
+msgstr "MusicBrainz kennt diese CD nicht. Suchen Sie nach ihrer Veröffentlichung."
+
+#: app.py
+msgid "enter a MusicBrainz release (ID or link)"
+msgstr "eine MusicBrainz-Veröffentlichung angeben (ID oder Link)"
+
+#: app.py
+msgid "look the disc up again"
+msgstr "die CD noch einmal nachschlagen"
+
+#: app.py
+msgid "go on without a release (type the tags in yourself)"
+msgstr "ohne Veröffentlichung weiter (die Tags selbst eingeben)"
+
+#: app.py
+msgid "leave the album for later (back to the start)"
+msgstr "das Album für später liegen lassen (zurück zum Start)"
+
+#: app.py
+msgid "Release ID or link (empty to go back)"
+msgstr "ID oder Link der Veröffentlichung (leer, um zurückzugehen)"
+
+#: app.py
+msgid "That is not a MusicBrainz release ID or link."
+msgstr "Das ist keine ID und kein Link einer MusicBrainz-Veröffentlichung."
+
+#: app.py
+msgid "disc {number}"
+msgstr "CD {number}"
+
+#: app.py
+msgid "Which of its discs is it"
+msgstr "Welche ihrer CDs ist es"
+
+#: app.py
+msgid "MusicBrainz has no release with this ID."
+msgstr "MusicBrainz hat keine Veröffentlichung mit dieser ID."
+
+#: app.py
+msgid "Cannot get the release from MusicBrainz: {reason}"
+msgstr "Die Veröffentlichung lässt sich nicht von MusicBrainz holen: {reason}"
+
+#: app.py
+msgid "The album did not get the release's tags: {reason}"
+msgstr "Das Album hat die Tags der Veröffentlichung nicht bekommen: {reason}"
+
+#: app.py
+msgid "Tagged as {release}; the album is now in {folder}"
+msgstr "Mit den Tags von {release} versehen; das Album liegt jetzt in {folder}"
 
 #: app.py
 msgid "edit the tags here"
@@ -1976,6 +2071,20 @@ msgstr "{program} lässt sich nicht starten: {reason}"
 #: proc.py
 msgid "exited with code {code}"
 msgstr "endete mit Code {code}"
+
+#: releasetags.py
+msgid "{file} has no track number, so its title can't be told."
+msgstr "{file} hat keine Titelnummer, der Titelname lässt sich also nicht bestimmen."
+
+#: releasetags.py
+msgid "The files can't be matched to tracks by their numbers."
+msgstr "Die Dateien lassen sich den Titeln nicht über ihre Nummern zuordnen."
+
+#: releasetags.py
+msgid "None of the release's discs fits the album with its {n} track."
+msgid_plural "None of the release's discs fits the album with its {n} tracks."
+msgstr[0] "Keine CD der Veröffentlichung passt zum Album mit seinem {n} Titel."
+msgstr[1] "Keine CD der Veröffentlichung passt zum Album mit seinen {n} Titeln."
 
 #: rip.py
 msgid "cyanrip finished, but no audio files were found in {folder}"

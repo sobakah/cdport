@@ -1777,6 +1777,214 @@ def test_several_releases_are_offered_in_the_menu(tmp_path, monkeypatch, capsys)
     assert "https://musicbrainz.org/release/5c580fb1-7c31-4785-afde-68098dc5caa2" in out
 
 
+# --- MusicBrainz is down: rip now, find the release later -----------------------
+DISC_ID = "I5l9cCSFccLKFEKS.7wqSZAorPU-"
+DISC_LINK = f"https://musicbrainz.org/cdtoc/attach?toc=1+2+50000+150+20000&tracks=2&id={DISC_ID}"
+# cyanrip master (648b1dd) with a busy server, and 0.9.3.1 without a connection.
+DOWN = ["MusicBrainz query failed: Service Unavailable", "Retrying in 15 seconds (attempt 4 out of 4)...",
+        "MusicBrainz query failed: Service Unavailable",
+        "MusicBrainz lookup failed, try again later, or disable it via -N"]
+DOWN_0931 = ["MusicBrainz query failed: Connection error", "Connection failed, try again? Or disable via -N"]
+
+
+@pytest.mark.parametrize("code, lines, down", [
+    (1, DOWN, True), (1, DOWN_0931, True), (1, ["Could not connect to MusicBrainz."], True),
+    # An answer after a retry is an answer.
+    (0, DOWN[:2] + ["Album: X"], False), (1, DOWN[:2] + UNKNOWN_DISC, False), (1, DOWN[:2] + SEVERAL_RELEASES, False),
+    (1, DOWN[:2] + ["Release ID x not found on MusicBrainz!"], False), (1, ["Unable to open device"], False)])
+def test_preview_tells_a_silent_musicbrainz_from_its_answers(code, lines, down):
+    assert rip.parse_preview(code, lines).musicbrainz_down is down
+
+
+def later_release(*titles, media=None, **more):
+    """A release as MusicBrainz sends it for releasetags; one medium of *titles*."""
+    media = media or [{"position": 1, "format": "CD", "title": "", "discs": [{"id": DISC_ID}], "tracks": [
+        {"position": n, "title": title, "artist-credit": [{"name": "A", "joinphrase": " feat. "}, {"name": f"B{n}"}],
+         "recording": {"id": f"0000000{n}-0000-0000-0000-000000000000"}} for n, title in enumerate(titles, 1)]}]
+    return {"id": RELEASE_ID, "title": "Album: One", "date": "2024-01-08", "country": "KR", "barcode": "123",
+            "disambiguation": "", "artist-credit": [{"name": "A", "joinphrase": ""}],
+            "label-info": [{"catalog-number": "C-1", "label": {"name": "L"}}], "media": media, **more}
+
+
+def later_musicbrainz(monkeypatch, release, disc=None):
+    """MusicBrainz back again: *disc* answers the lookup (default: the release has the disc)."""
+    asked = []
+
+    def http_get(url, timeout=20, **waiting):
+        asked.append(url)
+        answer = ((disc or {"id": DISC_ID, "releases": [release]}) if "/discid/" in url else
+                  {"releases": [release]} if "/release/?query=" in url else release)
+        if isinstance(answer, Exception):
+            raise answer
+        return json.dumps(answer).encode()
+    monkeypatch.setattr(cover, "http_get", http_get)
+    return asked
+
+
+def untagged_rip(work: Path, tracks=2, name="Unknown disc (I5L9)") -> state.AlbumState:
+    """What cyanrip -N leaves, with the disc remembered."""
+    folder = work / name
+    folder.mkdir(parents=True)
+    cue = ""
+    for n in range(1, tracks + 1):
+        file = make_flac(folder / f"{n:02d} - Unknown track.flac", title="Unknown track", album=name,
+                         tracknumber=str(n))
+        cue += f'FILE "{file.name}" WAVE\n'
+    (folder / f"{name}.cue").write_text(cue)
+    (folder / f"{name}.log").write_text("log")
+    album = state.AlbumState(folder, disc=DISC_LINK)
+    album.mark("rip")
+    return album
+
+
+def test_a_disc_is_ripped_while_musicbrainz_is_down_and_remembered(tmp_path, monkeypatch, capsys):
+    session = offset_session(tmp_path, offset=6)
+    session.work_dir = tmp_path / "work"
+    commands = []
+
+    def run_tail(cmd, cwd=None, lines=3, keep_bytes=8192):
+        commands.append(cmd)
+        if "-N" not in cmd:
+            return 1, DOWN
+        if "-I" in cmd:
+            return 0, ["MusicBrainz URL:", DISC_LINK, "AccurateRip:    error"]
+        (cwd / "Unknown disc (I5L9)").mkdir()
+        make_flac(cwd / "Unknown disc (I5L9)" / "01 - Unknown track.flac", tracknumber="1")
+        return 0, []
+    monkeypatch.setattr(rip.proc, "run_tail", run_tail)
+    answers = feed_input(monkeypatch, [""])  # Enter rips
+    album = app.preview_and_rip(session, "/dev/sr0")
+    assert answers == [] and ["-N" in c for c in commands] == [False, True, True]
+    assert state.load(album.folder).disc == DISC_LINK
+    assert [a.folder for a in state.unfinished_albums(session.work_dir)] == [album.folder]
+    out = capsys.readouterr().out
+    assert "MusicBrainz doesn't answer" in out and "AccurateRip doesn't answer" in out
+    assert "search MusicBrainz for the release" not in out  # nothing that needs it is offered
+
+
+def test_musicbrainz_back_before_the_rip_is_used(tmp_path, monkeypatch):
+    session, previews, ripped = unknown_disc_session(tmp_path, monkeypatch)
+    replies = [rip.parse_preview(1, DOWN), rip.parse_preview(0, [DISC_LINK]), rip.parse_preview(0, ["Album: X"])]
+    monkeypatch.setattr(app.rip, "preview", lambda *a, **k: previews.append(k) or replies.pop(0))
+    answers = feed_input(monkeypatch, ["l", "r"])
+    album = app.preview_and_rip(session, "/dev/sr0")
+    assert answers == [] and [p["no_musicbrainz"] for p in previews] == [False, True, False]
+    assert not ripped[0]["no_musicbrainz"] and album.disc is None
+
+
+def test_a_disc_ripped_without_musicbrainz_on_purpose_is_not_asked_about(tmp_path, monkeypatch):
+    session, previews, ripped = unknown_disc_session(tmp_path, monkeypatch)
+    feed_input(monkeypatch, ["n", "r"])
+    assert app.preview_and_rip(session, "/dev/sr0").disc is None
+
+
+def test_the_release_found_later_tags_and_names_the_album(tmp_path, monkeypatch):
+    from mutagen.flac import FLAC
+    session = offset_session(tmp_path, offset=6)
+    session.work_dir = tmp_path / "work"
+    untagged_rip(session.work_dir)
+    asked = later_musicbrainz(monkeypatch, later_release("One?", "Two", disambiguation="Superb ver."))
+    album = state.unfinished_albums(session.work_dir)[0]
+    answers = feed_input(monkeypatch, [""])  # the release with the disc
+    app.release_step(session, album)
+    assert answers == []
+    assert asked[0] == (f"{cover.MB_URL}/discid/{DISC_ID}?inc=artist-credits&cdstubs=no&fmt=json"
+                        "&toc=1+2+50000+150+20000")
+    # Named as cyanrip would have (its look-alikes for ":" and "?").
+    assert album.folder == session.work_dir / "Album\u2236 One (Superb ver.)"
+    assert sorted(p.name for p in album.folder.iterdir()) == [
+        STATE_FILE_NAME, "01 - One\uff1f.flac", "02 - Two.flac", "Album\u2236 One.cue", "Album\u2236 One.log"]
+    assert 'FILE "01 - One\uff1f.flac" WAVE' in (album.folder / "Album\u2236 One.cue").read_text()
+    tagged = FLAC(album.folder / "02 - Two.flac")
+    for key, value in {"title": "Two", "artist": "A feat. B2", "album": "Album: One", "albumartist": "A",
+                       "date": "2024-01-08", "discnumber": "1", "tracknumber": "2", "totaldiscs": "1",
+                       "musicbrainz_albumid": RELEASE_ID, "label": "L", "catalognumber": "C-1", "barcode": "123",
+                       "musicbrainz_trackid": "00000002-0000-0000-0000-000000000000"}.items():
+        assert tagged[key] == [value], key
+    assert state.load(album.folder).disc is None and asked[-1].endswith("inc=recordings+isrcs&fmt=json")
+
+
+def test_the_release_comes_first_when_the_album_is_continued(tmp_path, monkeypatch, capsys):
+    session = offset_session(tmp_path, offset=6)
+    session.work_dir = tmp_path / "work"
+    album = untagged_rip(session.work_dir)
+    later_musicbrainz(monkeypatch, cover.CoverError("busy"), disc=cover.CoverError("busy"))
+    answers = feed_input(monkeypatch, [""])  # still down: Enter leaves it for later
+    with pytest.raises(ui.Jump) as jump:
+        app.continue_album(session, album)
+    assert answers == [] and jump.value.target == "start"
+    assert state.load(album.folder).disc == DISC_LINK and "still doesn't answer: busy" in capsys.readouterr().out
+    # Without a release the cover comes next; once the tags are done, nobody asks again.
+    steps = []
+    monkeypatch.setattr(app, "offer_cover", lambda folder: steps.append("cover"))
+    monkeypatch.setattr(app, "tags_step", lambda *a, **k: steps.append("tags") or False)
+    feed_input(monkeypatch, ["c"])
+    app.continue_album(session, album)
+    assert steps == ["cover", "tags"]
+    album.mark("tags")
+    assert not app.release_wanted(album)
+
+
+def test_an_unknown_disc_gets_suggestions_or_a_search(tmp_path, monkeypatch, capsys):
+    session = offset_session(tmp_path, offset=6)
+    session.work_dir = tmp_path / "work"
+    release = later_release("One", "Two")
+    # No "id": MusicBrainz compared the table of contents only.
+    later_musicbrainz(monkeypatch, release, disc={"releases": [release]})
+    album = untagged_rip(session.work_dir)
+    # Enter searches rather than taking a suggestion: album, artist, the first hit.
+    answers = feed_input(monkeypatch, ["", "Album", "", ""])
+    app.release_step(session, album)
+    out = capsys.readouterr().out
+    assert answers == [] and album.disc is None
+    assert "tracks of about the same length" in out and DISC_LINK in out
+    later_musicbrainz(monkeypatch, release, disc=cover.NotFound("404"))
+    album = untagged_rip(session.work_dir)
+    answers = feed_input(monkeypatch, ["m", "7", "m", f"https://musicbrainz.org/release/{RELEASE_ID}"])
+    app.release_step(session, album)
+    assert answers == [] and "is not a MusicBrainz release ID" in capsys.readouterr().out
+    assert album.folder.name == "Album\u2236 One (2)"  # the first one is still in the rip folder
+
+
+def test_a_release_that_does_not_fit_changes_nothing(tmp_path, monkeypatch, capsys):
+    session = offset_session(tmp_path, offset=6)
+    session.work_dir = tmp_path / "work"
+    album = untagged_rip(session.work_dir, tracks=3)
+    before = {p.name: p.read_bytes() for p in album.folder.iterdir()}
+    later_musicbrainz(monkeypatch, later_release("One", "Two"))
+    feed_input(monkeypatch, ["1", "b"])
+    with pytest.raises(ui.Jump):
+        app.release_step(session, album)
+    assert "fits the album with its 3 tracks" in capsys.readouterr().err
+    assert {p.name: p.read_bytes() for p in album.folder.iterdir()} == before
+
+
+def test_one_of_several_discs_is_named_with_its_number(tmp_path, monkeypatch):
+    from mutagen.flac import FLAC
+    session = offset_session(tmp_path, offset=6)
+    session.work_dir = tmp_path / "work"
+
+    def medium(position, disc_id, *titles):
+        return {**later_release(*titles)["media"][0], "position": position, "discs": [{"id": disc_id}]}
+    release = later_release(media=[medium(1, "x", "A", "B"), medium(2, DISC_ID, "C", "D")])
+    later_musicbrainz(monkeypatch, release)
+    album = untagged_rip(session.work_dir)
+    answers = feed_input(monkeypatch, [""])  # its disc ID tells which disc
+    app.release_step(session, album)
+    assert answers == []
+    assert {p.name for p in album.folder.iterdir()} >= {
+        "2.01 - C.flac", "2.02 - D.flac", "Album\u2236 One CD2.cue", "Album\u2236 One CD2.log"}
+    tagged = FLAC(album.folder / "2.01 - C.flac")
+    assert (tagged["discnumber"], tagged["totaldiscs"]) == (["2"], ["2"])
+    # Without the ID both fit: cdport asks.
+    release["media"][1]["discs"] = []
+    later_musicbrainz(monkeypatch, release)
+    album = untagged_rip(session.work_dir)
+    answers = feed_input(monkeypatch, ["", "1"])
+    app.release_step(session, album)
+    assert answers == [] and (album.folder / "1.01 - A.flac").exists()
+
+
 # --- fast and secure rips -----------------------------------------------------
 def _track_section(number, verdict, ok=True):
     """One track's part of a cyanrip log (format of master b40c1f0)."""
@@ -5369,6 +5577,25 @@ def test_a_failed_isrc_lookup_only_costs_the_isrcs(tmp_path, monkeypatch, capsys
         capsys.readouterr().out
 
 
+@pytest.mark.parametrize("ext", ["mp3", "ogg", "opus", "m4a"])
+def test_release_ids_in_other_formats_are_found_again(tmp_path, ext):
+    """By the cover step (read_tags) and the ISRC lookup."""
+    import shutil
+    from cdport import audiotags, isrc
+    path = tmp_path / f"01.{ext}"
+    shutil.copy(next((Path(__file__).parent / "data").glob(f"*.{ext}")), path)
+    for _ in range(2):  # setting it again leaves one
+        file = audiotags.open_file(path)
+        file.add("MUSICBRAINZ_ALBUMID", RELEASE_ID)
+        file.add("MUSICBRAINZ_TRACKID", GROUP)
+        file.add("LABEL", "L")
+        file.save()
+    assert tags.read_tags(path)["musicbrainz_albumid"] == RELEASE_ID
+    track = isrc.read([path])[0][0]
+    assert (track.release, track.recording) == (RELEASE_ID, GROUP)
+    assert audiotags.open_file(path).other()["LABEL"] == ["L"]
+
+
 def test_isrc_written_meanwhile_is_not_replaced(tmp_path):
     from cdport import isrc
     track = make_flac(tmp_path / "01.flac", tracknumber="1")
@@ -5888,3 +6115,26 @@ def test_a_label_as_long_as_the_column_keeps_a_space(capsys):
     ui.check("Bibliothek", "~/Musik", True)
     out = capsys.readouterr().out
     assert "Bibliothek ~/Musik" in out and "Bibliothek~" not in out
+
+
+def test_a_release_names_every_file_also_with_the_title_right_already(tmp_path):
+    folder = _ripped_album(tmp_path, titles=("Intro", "Songg"), album="Album")
+    folder = folder.rename(tmp_path / "Album")
+    album = tageditor.read_album(folder)
+    album["tracks"][1]["title"] = "Song"
+    release = tageditor.ReleaseNames(disc="1", comment="Special")
+    named = Path(tageditor.save(folder, album, release)["folder"])
+    expected = ["1.01 - Intro.flac", "1.02 - Song.flac", "Album CD1.cue", "Album CD1.log"]
+    assert named.name == "Album (Special)" and sorted(p.name for p in named.iterdir()) == expected
+    cue = (named / "Album CD1.cue").read_text(encoding="utf-8")
+    assert '"1.01 - Intro.flac"' in cue and '"1.02 - Song.flac"' in cue
+    # Once more: nothing is put in front twice.
+    assert tageditor.save(named, tageditor.read_album(named), release)["folder"] == str(named)
+    assert sorted(p.name for p in named.iterdir()) == expected
+
+
+def test_a_release_names_the_cue_sheet_also_in_an_unchanged_folder(tmp_path):
+    folder = _ripped_album(tmp_path, titles=("Intro",), album="Album")
+    result = tageditor.save(folder, tageditor.read_album(folder), tageditor.ReleaseNames(disc="2"))
+    assert result["folder"] == str(folder)
+    assert sorted(p.name for p in folder.iterdir()) == ["2.01 - Intro.flac", "Album CD2.cue", "Album CD2.log"]

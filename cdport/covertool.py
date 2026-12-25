@@ -110,7 +110,7 @@ def _lookup(release_id: str, first_tags: dict[str, str]) -> list[cover.Candidate
             return cover.candidates(release_id)
         album = first_tags.get("album", "")
         artist = first_tags.get("albumartist") or first_tags.get("artist", "")
-        if not album:
+        if not album or tags.is_placeholder(album):
             ui.dim(tr("The tracks have neither a MusicBrainz release ID nor an album tag to search for."))
             return []
         ui.dim(tr("No MusicBrainz release ID in the tags; searching for “{album}” by {artist} …", album=album,

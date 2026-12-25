@@ -22,6 +22,10 @@ class AlbumState:
     # Kept in memory only: an album opened just to edit its tags (one in the
     # library, say) must not get a state file it would keep.
     transient: bool = False
+    # Ripped while MusicBrainz did not answer, so its release is still to be
+    # found: cyanrip's link to add the disc, which holds the disc ID and the
+    # table of contents ("" if cyanrip named none). None: nothing to find.
+    disc: str | None = None
 
     @property
     def path(self) -> Path:
@@ -59,6 +63,8 @@ class AlbumState:
             return
         data = {"cdport": 1, "done": self.done, "skipped": self.skipped,
                 "updated": datetime.now().isoformat(timespec="seconds")}
+        if self.disc is not None:
+            data["disc"] = self.disc
         tmp = self.path.with_suffix(".tmp")
         tmp.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
         tmp.replace(self.path)
@@ -78,9 +84,10 @@ def load(folder: Path) -> AlbumState:
         data = json.loads(path.read_text(encoding="utf-8"))
         done = [s for s in data.get("done", []) if s in STEPS]
         skipped = [s for s in data.get("skipped", []) if s in STEPS]
+        disc = data.get("disc")
     except (OSError, ValueError, AttributeError) as exc:
         raise ValueError(tr("cannot read {file}: {reason}", file=path, reason=exc)) from exc
-    return AlbumState(folder, done=done, skipped=skipped)
+    return AlbumState(folder, done=done, skipped=skipped, disc=disc if isinstance(disc, str) else None)
 
 
 def unfinished_albums(work_dir: Path) -> list[AlbumState]:

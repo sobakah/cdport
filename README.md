@@ -12,6 +12,7 @@ cdport leads you through the steps, in the terminal or on a page in your browser
 
 - Every track is checked against the AccurateRip database. Tracks it doesn't confirm are ripped again with more care.
 - Tags come from MusicBrainz. If it doesn't know the disc, you can search for the release or type the tags in.
+- If MusicBrainz is down, you can rip all the same and look the release up later, without the disc.
 - Missing ISRCs are added, so players can match your files to a streaming service's songs.
 
 **Your albums**
@@ -95,7 +96,7 @@ cdport --web      # on the page; without --web, in the terminal
 4. After the rip, go through the cover, the tags and the lyrics.
 5. At the end, let cdport move the album into your library, to `Album artist/Album`.
 
-Discs with several releases, discs MusicBrainz doesn't know and the drive's offset are explained in [docs/RIPPING.md](docs/RIPPING.md).
+Discs with several releases, discs MusicBrainz doesn't know, ripping while it's down and the drive's offset are explained in [docs/RIPPING.md](docs/RIPPING.md).
 
 **Stopping**: press Ctrl+C in the terminal, or **Stop cdport** on the page. The next start offers the unfinished rip again. Closing the tab stops cdport at its next question, never during a rip.
 

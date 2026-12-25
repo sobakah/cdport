@@ -6,6 +6,14 @@ All notable changes to cdport are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Ripping while MusicBrainz is down.** cdport says so and rips the disc without it. The album stays
+  in the rip folder, and cdport remembers the disc: when you continue the album, it is looked up as
+  if it were in the drive, and the release you choose gives the files their tags and names.
+- For such an album whose disc MusicBrainz doesn't know, cdport suggests releases with tracks of
+  about the same length.
+
 ### Fixed
 
 - **A cover that can't be downloaded no longer holds you up.** After a failed download, Enter goes

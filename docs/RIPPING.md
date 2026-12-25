@@ -63,6 +63,18 @@ cyanrip doesn't rip a disc without tags unless you say so. The disc menu offers:
 2. Search for the release and choose the edition with the same number of tracks. If it's missing, add it.
 3. Enter an edit note and submit. The edit may wait up to 7 days for votes.
 
+## When MusicBrainz is down
+
+You can rip the disc all the same. The album stays in the rip folder as *Unknown disc*, and cdport remembers the disc's ID and track lengths.
+
+1. In the disc menu, choose `r` to rip now. `l` asks MusicBrainz again first.
+2. Later, continue the album from the start. The disc doesn't have to be in the drive.
+3. cdport looks the disc up as if it were inserted. Choose its release, and the files and the folder get its tags and names.
+
+- If MusicBrainz doesn't know the disc, cdport suggests releases with tracks of about the same length. You can also search, or enter a release ID or link.
+- `b` leaves the album for another time, `c` goes on without a release. cdport asks again until the album's tags are done.
+- The titles inside the cue sheet stay as they were ripped; only its file names follow.
+
 ## What cdport changes after a rip
 
 - **ISRCs**: tracks without one get all the ISRCs MusicBrainz lists for the recording. One read from the disc is never replaced. This needs a MusicBrainz release.

@@ -15,6 +15,7 @@ FILE lines follow; the rip log is never changed, its checksum would fail.
 
 from __future__ import annotations
 
+import dataclasses
 import hashlib
 import os
 import re
@@ -22,6 +23,7 @@ from pathlib import Path
 
 from . import audiotags, cover as cover_module, tags
 from .i18n import mark, tr
+from .rip import unique_path
 
 # cyanrip's default sanitation (src/naming.c, crip_char_replacement, with
 # CRIP_SANITIZE_UNICODE from cyanrip_main.c): look-alikes, and straight
@@ -35,6 +37,16 @@ NAME_MAX = 255  # bytes in a file name, on Linux file systems
 
 class TagEditError(Exception):
     """An edit that cannot be saved: nothing was written."""
+
+
+@dataclasses.dataclass
+class ReleaseNames:
+    """For a save that gives a rip without tags those of its release
+    (releasetags): what cyanrip would have put into the names, and the tags
+    the editor has no fields for."""
+    disc: str = ""     # the disc's number, when the release has several
+    comment: str = ""  # the release's disambiguation, in the folder's name
+    tags: dict[str, dict[str, str]] = dataclasses.field(default_factory=dict)  # file -> Vorbis name -> value
 
 
 def cyanrip_name(text: str) -> str:
@@ -276,25 +288,32 @@ def _fits_formats(current: dict, clean: dict) -> None:
                 raise TagEditError(f"{old['file']}: {problem}")
 
 
-def _renames(folder: Path, current: dict, edit: dict) -> tuple[list[dict], str | None]:
+def _renames(folder: Path, current: dict, edit: dict,
+             release: ReleaseNames | None = None) -> tuple[list[dict], str | None]:
     """What a save would rename: each track file whose title changed, and the
-    folder for a changed album. A name cyanrip did not build stays."""
+    folder for a changed album. A release puts its disc number and comment
+    into every name, also where the title was right already. A name cyanrip
+    did not build stays."""
+    disc = f"{release.disc}." if release and release.disc else ""
+    comment = f" ({cyanrip_name(release.comment)})" if release and release.comment else ""
     files = []
     for old, new in zip(current["tracks"], edit["tracks"]):
         entry = {"file": old["file"], "newFile": None, "kept": ""}
-        if new["title"] != old["title"]:
+        if new["title"] != old["title"] or disc:
             match = _TRACK_PREFIX.match(old["file"])
             suffix = Path(old["file"]).suffix
             if match and old["file"] == match.group(0) + cyanrip_name(old["title"]) + suffix:
-                entry["newFile"] = match.group(0) + cyanrip_name(new["title"]) + suffix
-            else:
+                number = match.group(0).split(".", 1)[-1] if disc else match.group(0)
+                entry["newFile"] = disc + number + cyanrip_name(new["title"]) + suffix
+            elif new["title"] != old["title"]:
                 entry["kept"] = "its name was not made from the title by cyanrip"
         files.append(entry)
     folder_name = None
-    if edit["album"] != current["album"] and current["album"]:
+    if (edit["album"] != current["album"] or comment) and current["album"]:
         prefix = cyanrip_name(current["album"])
         if folder.name.startswith(prefix):
-            folder_name = cyanrip_name(edit["album"]) + folder.name[len(prefix):]
+            rest = folder.name[len(prefix):]
+            folder_name = cyanrip_name(edit["album"]) + ("" if rest.startswith(comment) else comment) + rest
     return files, folder_name
 
 
@@ -310,10 +329,12 @@ def _new_names(files: list[dict], folder_name: str | None) -> list[str]:
     return [f["newFile"] for f in files if f["newFile"]] + ([folder_name] if folder_name else [])
 
 
-def _sidecars(folder: Path, old_album: str, new_album: str) -> list[tuple[Path, Path]]:
+def _sidecars(folder: Path, old_album: str, new_album: str, disc: str = "") -> list[tuple[Path, Path]]:
     """The .cue and .log files that follow a renamed album: cyanrip names
     them "{album}" and "{album} CD{disc}" (-L, -M)."""
-    old_prefix, new_prefix = cyanrip_name(old_album), cyanrip_name(new_album)
+    old_prefix, new_prefix = cyanrip_name(old_album), cyanrip_name(new_album) + (f" CD{disc}" if disc else "")
+    if disc and any(side.stem.startswith(new_prefix) for side in folder.iterdir()):
+        return []  # named after the disc already
     return [(side, folder / (new_prefix + side.name[len(old_prefix):]))
             for side in sorted(folder.iterdir())
             if side.suffix.lower() in (".cue", ".log") and side.stem.startswith(old_prefix)]
@@ -344,15 +365,18 @@ def plan(folder: Path, edit: dict) -> dict:
 
 
 # --- saving ------------------------------------------------------------------------
-def save(folder: Path, edit: dict) -> dict:
+def save(folder: Path, edit: dict, release: ReleaseNames | None = None) -> dict:
     """Rename what follows the tags, then write the tags.
 
     Every rename and file is checked before anything changes, so an edit is
     saved whole or not at all. A rename or write that fails anyway puts the
     names back; only a write that fails partway leaves earlier tracks written
-    (the error names the file)."""
+    (the error names the file).
+
+    *release*: the edit is a release's tags, not the page's. The folder then
+    gets a free name instead of refusing one that is taken, as a rip does."""
     current, clean = _checked(folder, edit)
-    files, folder_name = _renames(folder, current, clean)
+    files, folder_name = _renames(folder, current, clean, release)
     targets = [f["newFile"] for f in files if f["newFile"] and f["newFile"] != f["file"]]
     if len(set(targets)) != len(targets):
         raise TagEditError(tr("Two tracks would get the same file name; give them different titles."))
@@ -365,10 +389,14 @@ def save(folder: Path, edit: dict) -> dict:
         if name in staying or (target.exists() and not any(_same(target, folder / m) for m in moving)):
             raise TagEditError(tr("A file named “{name}” is already there.", name=name))
     new_folder = folder.parent / folder_name if folder_name and folder_name != folder.name else folder
+    if release and new_folder != folder and not _same(new_folder, folder):
+        new_folder = unique_path(new_folder)
+        folder_name = new_folder.name
     if new_folder != folder and new_folder.exists() and not _same(new_folder, folder):
         raise TagEditError(tr("A folder named “{name}” is already there; choose another album name.",
                               name=new_folder.name))
-    sidecars = _sidecars(folder, current["album"], clean["album"]) if new_folder != folder else []
+    sidecars = _sidecars(folder, current["album"], clean["album"], release.disc if release else "") \
+        if new_folder != folder or (release and release.disc) else []
     _too_long(_new_names(files, folder_name) + [target.name for _, target in sidecars])
 
     for path in _editable(folder):
@@ -393,14 +421,15 @@ def save(folder: Path, edit: dict) -> dict:
     try:
         if renamed:
             _follow_in_cue_sheets(folder, dict(renamed))
-        if new_folder != folder:
+        if new_folder != folder or sidecars:
             try:
                 for side, target in sidecars:
                     if target.exists() and not _same(target, side):
                         continue  # never over another file
                     _rename(side, target, done)
                     folder_renamed.append([side.name, target.name])
-                _rename(folder, new_folder, done)
+                if new_folder != folder:
+                    _rename(folder, new_folder, done)
             except OSError as exc:
                 raise TagEditError(tr("Renaming the folder failed ({reason}); nothing was saved.", reason=exc)) from exc
         album_changed = {k: clean[k] != current[k] or k in current["differing"] for k in _ALBUM_FIELDS}
@@ -440,6 +469,9 @@ def save(folder: Path, edit: dict) -> dict:
                     if values != old["other"].get(key):
                         audio.set_other(key, values)
                         touched = True
+                for key, value in (release.tags.get(entry["file"], {}) if release else {}).items():
+                    audio.add(key, value)
+                    touched = True
             except audiotags.TagError as exc:
                 raise TagEditError(str(exc)) from exc
             if touched:

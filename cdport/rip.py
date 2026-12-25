@@ -134,6 +134,8 @@ class Preview:
     # disabled; "" when the output was not seen. Only "found" lets a fast rip
     # be checked track by track.
     accuraterip: str = ""
+    # MusicBrainz did not answer: cyanrip rips the disc only with -N.
+    musicbrainz_down: bool = False
 
 
 # cyanrip's messages (src/musicbrainz.c, master b40c1f0). Matching its text
@@ -141,6 +143,8 @@ class Preview:
 _SUBMISSION_URL = re.compile(r"https://musicbrainz\.org/cdtoc/attach\?\S+")
 _TOC = re.compile(r"[?&]toc=(\d+)\+(\d+)\+")
 _DISC_UNKNOWN = ("Unable to find", "matching stub", "isn't on MusicBrainz yet")
+_DOWN = ("MusicBrainz query failed", "MusicBrainz lookup failed, try again later", "Could not connect to MusicBrainz")
+_NO_SUCH_RELEASE = "not found on MusicBrainz!"  # of a release given with -R
 _NEEDS_TAGS = "add metadata via -a or -t"
 _RELEASE_LINE = re.compile(r"^\d+ \(ID: ([0-9a-fA-F-]{36})\): (.+)$")
 _MULTIPLE = "Multiple releases found"
@@ -163,13 +167,18 @@ def parse_preview(code: int, lines: list[str]) -> Preview:
     text = "\n".join(lines)
     url = _SUBMISSION_URL.search(text)
     toc = _TOC.search(url.group(0)) if url else None
+    unknown = any(phrase in text for phrase in _DISC_UNKNOWN)
+    # cyanrip asks a busy server again, so a failed query alone says nothing:
+    # an answer may have followed.
+    answered = code == 0 or unknown or _MULTIPLE in text or _NO_SUCH_RELEASE in text
     return Preview(code, lines[-3:],
                    submission_url=url.group(0) if url else "",
-                   disc_unknown=any(phrase in text for phrase in _DISC_UNKNOWN),
+                   disc_unknown=unknown,
                    needs_tags=_NEEDS_TAGS in text,
                    tracks=(int(toc.group(1)), int(toc.group(2))) if toc else None,
                    releases=_releases(lines) if _MULTIPLE in text else [],
-                   accuraterip=ar.group(1) if (ar := _ACCURATERIP.search(text)) else "")
+                   accuraterip=ar.group(1) if (ar := _ACCURATERIP.search(text)) else "",
+                   musicbrainz_down=not answered and any(phrase in text for phrase in _DOWN))
 
 
 def _releases(lines: list[str]) -> list[tuple[str, str]]:

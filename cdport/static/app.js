@@ -31,7 +31,7 @@ const STEPS = [[0, tr('Tools'), 'tools', null], [1, tr('Disc'), 'disc', null], [
 const STEP_ICONS = Object.fromEntries(STEPS.map(([n, , icon]) => [n, icon]));
 const ALBUM_STEP_NUMBERS = { tags: 3, lyrics: 4, finish: 5 };
 // Headings without a number, by their key (ui.step): their title is translated.
-const HEADING_ICONS = { start: 'home', cover: 'image' };
+const HEADING_ICONS = { start: 'home', cover: 'image', release: 'disc' };
 // The folder list's places (web.list_folders) by their key.
 const PLACE_ICONS = { home: 'home', library: 'note', rips: 'folder' };
 // The same links ui.py underlines: never ending in sentence punctuation.
