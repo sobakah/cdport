@@ -6224,3 +6224,15 @@ def test_a_double_click_takes_the_folder_of_its_first_click():
     script = (Path(web.__file__).parent / "static" / "app.js").read_text(encoding="utf-8")
     assert "onDblClick" not in script
     assert "pick.current(was.path)" in script and "addEventListener('click', second, true)" in script
+
+
+def test_an_album_moves_into_a_library_named_through_a_link(tmp_path):
+    real, rip_folder = tmp_path / "var" / "Music", tmp_path / "rips" / "Album"
+    real.mkdir(parents=True)
+    rip_folder.mkdir(parents=True)
+    (tmp_path / "home").symlink_to(tmp_path / "var")
+    library.move_album(rip_folder, tmp_path / "home" / "Music" / "X" / "Album", real)
+    assert (real / "X" / "Album").is_dir()
+    rip_folder.mkdir()
+    with pytest.raises(library.MoveError, match="is not inside"):
+        library.move_album(rip_folder, real / ".." / "Album", real)

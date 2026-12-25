@@ -51,7 +51,8 @@ def move_album(source: Path, target: Path, root: Path) -> None:
     if not root.is_dir():
         raise MoveError(tr("{folder} does not exist (is it mounted?); cdport does not create it", folder=root))
     try:
-        target.relative_to(root)
+        # Resolved: the library may be named through a link (/home on Silverblue).
+        target.resolve().relative_to(root.resolve())
     except ValueError:
         raise MoveError(tr("{folder} is not inside {library}", folder=target, library=root)) from None
     target.parent.mkdir(parents=True, exist_ok=True)
