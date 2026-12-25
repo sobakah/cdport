@@ -510,12 +510,16 @@ msgid "ripping securely (paranoia)"
 msgstr "sicheres Rippen (Paranoia)"
 
 #: app.py
-msgid "Then"
-msgstr "Dann"
-
-#: app.py
 msgid "back to the disc preview, to try again"
 msgstr "zurück zur CD-Vorschau, um es erneut zu versuchen"
+
+#: app.py
+msgid "rip without the cover cyanrip downloads (the cover step comes after the rip)"
+msgstr "ohne das Cover rippen, das cyanrip herunterlädt (der Cover-Schritt kommt nach dem Rippen)"
+
+#: app.py
+msgid "Then"
+msgstr "Dann"
 
 #: app.py
 msgid "Ripped to {folder}"
@@ -1503,6 +1507,10 @@ msgstr[0] "In {n} Titel ist kein Frontcover eingebettet."
 msgstr[1] "In {n} Titeln ist kein Frontcover eingebettet."
 
 #: covertool.py
+msgid "look for covers again"
+msgstr "noch einmal nach Covern suchen"
+
+#: covertool.py
 msgid "a picture file of your own (JPEG or PNG)"
 msgstr "eine eigene Bilddatei (JPEG oder PNG)"
 
@@ -1510,9 +1518,9 @@ msgstr "eine eigene Bilddatei (JPEG oder PNG)"
 msgid "keep the current cover"
 msgstr "das aktuelle Cover behalten"
 
-#: covertool.py static/app.js
-msgid "no cover"
-msgstr "kein Cover"
+#: covertool.py
+msgid "go on without a cover"
+msgstr "ohne Cover weiter"
 
 #: covertool.py
 msgid "Picture file (empty to go back)"
@@ -2424,6 +2432,10 @@ msgstr "Wird angehalten …"
 #: static/app.js
 msgid "Stop {name}"
 msgstr "{name} anhalten"
+
+#: static/app.js
+msgid "no cover"
+msgstr "kein Cover"
 
 #: static/app.js
 msgid "Remove {name}"

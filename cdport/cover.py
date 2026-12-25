@@ -8,6 +8,7 @@ of the same album has a front cover (seen 2026-10-11 with P1Harmony's
 
 from __future__ import annotations
 
+import http.client
 import json
 import os
 import re
@@ -96,7 +97,8 @@ def http_get(url: str, timeout: float = 20, busy_waits: tuple[float, ...] | None
                 continue
             raise CoverError(tr("{address}: HTTP {code} (MusicBrainz is busy; try again later)", address=url,
                                 code=exc.code) if exc.code == 503 else f"{url}: HTTP {exc.code}") from exc
-        except (urllib.error.URLError, OSError) as exc:
+        # A connection cut off mid-answer is an HTTPException, not an OSError.
+        except (urllib.error.URLError, OSError, http.client.HTTPException) as exc:
             raise CoverError(f"{url}: {getattr(exc, 'reason', exc)}") from exc
     raise AssertionError("unreachable")
 

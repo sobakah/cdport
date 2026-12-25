@@ -740,6 +740,8 @@ def preview_and_rip(session: Session, device: str) -> AlbumState | None:
     # -N (no MusicBrainz) prints no submission link, which holds the tracks.
     disc_tracks: tuple[int, int] | None = None
     submission_url = ""
+    no_cover = False  # after a rip that failed only because of cyanrip's cover download
+    again = False  # rip without asking: the answer after such a rip
     while True:
         if shown is None or refresh:  # the first time, and after another release or tags
             refresh = False
@@ -791,7 +793,8 @@ def preview_and_rip(session: Session, device: str) -> AlbumState | None:
             ("q", tr("quit")),
         ]
         default = "1" if shown.releases else ("s" if by_release else "t") if shown.needs_tags else "r"
-        answer = ui.choose(tr("Rip this disc"), options, default=default, info={"images": covers})
+        answer = "r" if again else ui.choose(tr("Rip this disc"), options, default=default, info={"images": covers})
+        again = False
         if answer == "p":
             mode = "secure" if mode == "fast" else "fast"
             continue
@@ -843,13 +846,20 @@ def preview_and_rip(session: Session, device: str) -> AlbumState | None:
             folder, leftover = rip.rip(session.cyanrip, session.cfg, session.work_dir,
                                        device=device, release=release, no_musicbrainz=no_mb, tags=typed,
                                        paranoia="none" if fast else "max",
-                                       eject=False if fast else None)
+                                       eject=False if fast else None, no_cover=no_cover)
         except rip.RipError as exc:
             ui.tool_end("cyanrip", None)
             ui.error(str(exc))
-            answer = ui.choose(tr("Then"), [("r", tr("back to the disc preview, to try again")),
-                                            ("b", tr("back to disc detection")),
-                                            ("q", tr("quit"))], default="r")
+            options = [("r", tr("back to the disc preview, to try again")),
+                       ("b", tr("back to disc detection")),
+                       ("q", tr("quit"))]
+            if exc.cover:
+                options.insert(0, ("c", tr("rip without the cover cyanrip downloads (the cover step comes "
+                                           "after the rip)")))
+            answer = ui.choose(tr("Then"), options, default="c" if exc.cover else "r")
+            if answer == "c":
+                no_cover, again, refresh = True, True, False
+                continue
             if answer == "b":
                 return None
             if answer == "q":
@@ -862,7 +872,8 @@ def preview_and_rip(session: Session, device: str) -> AlbumState | None:
         if leftover:
             ui.warn(tr("cyanrip also left files in {folder}; check them.", folder=leftover))
         if fast:
-            check_fast_rip(session, folder, device, release=release, no_mb=no_mb, typed=typed)
+            check_fast_rip(session, folder, device, release=release, no_mb=no_mb, typed=typed,
+                           no_cover=no_cover)
         add_isrcs(folder)
         session.forget_one_time_offset()
         if submission_url:
@@ -871,7 +882,7 @@ def preview_and_rip(session: Session, device: str) -> AlbumState | None:
 
 
 def check_fast_rip(session: Session, folder: Path, device: str, *, release: str, no_mb: bool,
-                   typed: rip.ManualTags | None) -> None:
+                   typed: rip.ManualTags | None, no_cover: bool = False) -> None:
     """After a fast rip: read the tracks AccurateRip does not confirm again,
     securely, in place of the fast ones; then eject as configured."""
     assert session.cyanrip
@@ -898,7 +909,8 @@ def check_fast_rip(session: Session, folder: Path, device: str, *, release: str,
         try:
             replaced, relog, leftover = rip.rerip(session.cyanrip, session.cfg, folder, session.work_dir,
                                                   unconfirmed, device=device, release=release,
-                                                  no_musicbrainz=no_mb, tags=typed, eject=eject)
+                                                  no_musicbrainz=no_mb, tags=typed, eject=eject,
+                                                  no_cover=no_cover)
         except rip.RipError as exc:
             # cyanrip failed, so nothing was replaced, and its -Q did not eject.
             ui.tool_end("cyanrip", None)

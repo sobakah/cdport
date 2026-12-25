@@ -2342,6 +2342,73 @@ def test_cover_from_own_file_and_bad_files(tmp_path, monkeypatch):
     assert (folder / "cover.jpg").read_bytes() == b"theirs"
 
 
+def test_a_failed_cover_download_can_be_skipped(tmp_path, monkeypatch, capsys):
+    folder = tmp_path / "Album"
+    folder.mkdir()
+    make_flac(folder / "01.flac", musicbrainz_albumid=RELEASE)
+    fake_archive(monkeypatch, [UNTYPED], [GROUP_FRONT])
+    answering = cover.http_get
+
+    def http_get(url, timeout=20):
+        if url.endswith(".jpg"):
+            raise cover.CoverError(f"{url}: timed out")
+        return answering(url)
+    monkeypatch.setattr(cover, "http_get", http_get)
+    answers = feed_input(monkeypatch, ["", ""])  # the first cover; Enter then goes on without one
+    covertool.offer(folder)
+    assert answers == [] and "Cover not embedded" in capsys.readouterr().err
+    assert cover.missing([folder / "01.flac"]) == [folder / "01.flac"]
+
+
+def test_covers_are_looked_up_again_after_no_answer(tmp_path, monkeypatch):
+    folder = tmp_path / "Album"
+    folder.mkdir()
+    make_flac(folder / "01.flac", musicbrainz_albumid=RELEASE)
+    fake_archive(monkeypatch, [UNTYPED], [GROUP_FRONT])
+    lookup, tries = cover.candidates, []
+
+    def candidates(release_id):
+        tries.append(release_id)
+        if len(tries) == 1:
+            raise cover.CoverError("timed out")
+        return lookup(release_id)
+    monkeypatch.setattr(cover, "candidates", candidates)
+    answers = feed_input(monkeypatch, ["a", "1"])
+    covertool.offer(folder)
+    assert answers == [] and len(tries) == 2 and cover.missing([folder / "01.flac"]) == []
+
+
+def test_a_download_cut_off_is_an_error_like_the_others(monkeypatch):
+    import http.client
+
+    def cut_off(request, timeout=None):
+        raise http.client.IncompleteRead(b"half")
+    monkeypatch.setattr(cover.urllib.request, "urlopen", cut_off)
+    with pytest.raises(cover.CoverError, match="IncompleteRead"):
+        cover.http_get("https://coverartarchive.org/release/r/1.jpg")
+
+
+def test_a_rip_cyanrips_cover_download_stops_works_without_it(tmp_path, monkeypatch):
+    session = offset_session(tmp_path, offset=6)
+    session.work_dir = tmp_path / "work"
+    monkeypatch.setattr(app.rip, "preview", lambda *a, **k: rip.Preview(0, []))
+    commands = []
+
+    def run_tail(cmd, cwd=None):
+        commands.append(cmd)
+        if "-U" not in cmd:  # the archive sent an error page instead of a picture
+            return 1, ["Downloading Front cover art...",
+                       'Unable to open "(data)": Invalid data found when processing input!']
+        (cwd / "Album").mkdir()
+        make_flac(cwd / "Album" / "01.flac")
+        return 0, []
+    monkeypatch.setattr(rip.proc, "run_tail", run_tail)
+    answers = feed_input(monkeypatch, ["r", ""])  # rip; Enter: again without the cover
+    album = app.preview_and_rip(session, "/dev/sr0")
+    assert answers == [] and album.folder == session.work_dir / "Album"
+    assert ["-U" in cmd for cmd in commands] == [False, True]
+
+
 # --- cdport-cover ----------------------------------------------------------
 def test_search_by_tags_when_there_is_no_release_id(tmp_path, monkeypatch, capsys):
     folder = tmp_path / "Floral Shoppe"

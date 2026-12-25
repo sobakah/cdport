@@ -4,6 +4,16 @@ All notable changes to cdport are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- **A cover that can't be downloaded no longer holds you up.** After a failed download, Enter goes
+  on without a cover; if the archive didn't answer at all, you can look again. A connection cut off
+  halfway no longer ends cdport.
+- If cyanrip stops because the Cover Art Archive sent it something that isn't a picture, cdport
+  offers to rip without cyanrip's cover. The cover step still looks for one after the rip.
+
 ## [1.5.0] — 2026-12-13
 
 ### Added

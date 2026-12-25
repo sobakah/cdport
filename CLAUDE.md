@@ -373,6 +373,7 @@ Follow "Versions and releases" in the family block. The version is `__version__`
   cyanrip is fixed. Opus files from `extra_args` keep wrong values.
 - **Deemphasis** is on by default and changes the audio of flagged discs. `-W` keeps it exact, but players
   ignore the flag and such rips sound too bright.
+- **A cover it can't read stops the rip** before the first track (`rip._COVER_FAILED`); cdport then offers `-U`.
 - It embeds only an image the Cover Art Archive marks as *front*. Hence the cover step, which also looks at
   other editions and never replaces a picture unasked.
 - Fedora has no package. FFmpeg's headers must match the installed one: `ffmpeg-devel` with RPM Fusion's,

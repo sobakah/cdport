@@ -47,15 +47,24 @@ def offer(folder: Path, release_id: str = "") -> None:
     else:
         ui.warn(trn("No front cover is embedded in {n} track.", "No front cover is embedded in {n} tracks.",
                     len(without)))
-    found = _lookup(release_id or first.get("musicbrainz_albumid", ""), first)
+    release = release_id or first.get("musicbrainz_albumid", "")
+    found = _lookup(release, first)
+    failed = False  # the last try: Enter then goes on instead of failing again
     while True:
+        unanswered = found is None  # as opposed to: there is no cover
+        found = found or []
         options = [(str(i), f"{c.description}\n      {c.page}") for i, c in enumerate(found, 1)]
+        if unanswered:
+            options.append(("a", tr("look for covers again")))
         options += [("f", tr("a picture file of your own (JPEG or PNG)")),
-                    ("s", tr("keep the current cover") if replace else tr("no cover"))]
+                    ("s", tr("keep the current cover") if replace else tr("go on without a cover"))]
         covers = {str(i): {"url": c.url} for i, c in enumerate(found, 1)}
-        answer = ui.choose(tr("Cover"), options, default="1" if found else "s", info={"images": covers})
+        answer = ui.choose(tr("Cover"), options, default="1" if found and not failed else "s", info={"images": covers})
         if answer == "s":
             return
+        if answer == "a":
+            found = _lookup(release, first)
+            continue
         try:
             if answer == "f":
                 path = ui.ask_path(tr("Picture file (empty to go back)"))
@@ -68,6 +77,7 @@ def offer(folder: Path, release_id: str = "") -> None:
             saved = cover.save_file(folder, data, replace=replace)
         except (cover.CoverError, audiotags.TagError, OSError) as exc:
             ui.error(tr("Cover not embedded: {reason}", reason=exc))
+            failed = True
             continue
         if replace:
             text = trn("Cover changed in {n} track.", "Cover changed in {n} tracks.", changed)
@@ -92,8 +102,9 @@ def _show_preview(files: list[Path]) -> Path | None:
     return path
 
 
-def _lookup(release_id: str, first_tags: dict[str, str]) -> list[cover.Candidate]:
-    """Covers for the release, or for the album the user picks from a search."""
+def _lookup(release_id: str, first_tags: dict[str, str]) -> list[cover.Candidate] | None:
+    """Covers for the release, or for the album the user picks from a search;
+    None when MusicBrainz or the archive could not be asked."""
     try:
         if release_id:
             return cover.candidates(release_id)
@@ -118,7 +129,7 @@ def _lookup(release_id: str, first_tags: dict[str, str]) -> list[cover.Candidate
         return cover.group_candidates(albums[int(answer) - 1][0])
     except cover.CoverError as exc:
         ui.warn(tr("Cannot ask MusicBrainz or the Cover Art Archive: {reason}", reason=exc))
-        return []
+        return None
 
 
 def album_folders(paths: list[Path], recursive: bool) -> list[Path]:

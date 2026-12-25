@@ -28,7 +28,17 @@ R128_GAIN_TAGS = ("R128_TRACK_GAIN", "R128_ALBUM_GAIN")
 
 
 class RipError(Exception):
-    """The rip failed or its result cannot be found."""
+    """The rip failed or its result cannot be found. *cover*: only because
+    of the cover cyanrip downloaded, so it works without one (no_cover)."""
+
+    def __init__(self, message: str, cover: bool = False) -> None:
+        super().__init__(message)
+        self.cover = cover
+
+
+# cyanrip gives up before it reads a track when what the Cover Art Archive
+# sent is no picture, such as an error page (src/coverart.c, demux_image).
+_COVER_FAILED = ('Unable to open "(data)"', "Unable to get cover image info", "Error demuxing cover image")
 
 
 @dataclass
@@ -65,12 +75,14 @@ def tag_args(tags: ManualTags) -> list[str]:
 def cyanrip_args(cfg: dict[str, Any], *, device: str = "", release: str = "",
                  no_musicbrainz: bool = False, info_only: bool = False,
                  tags: ManualTags | None = None, paranoia: str = "",
-                 tracks: list[int] | None = None, eject: bool | None = None) -> list[str]:
+                 tracks: list[int] | None = None, eject: bool | None = None,
+                 no_cover: bool = False) -> list[str]:
     """cyanrip options from the config and this run's choices (without the program).
 
     paranoia is cyanrip's -P ("none", "max"; empty: cyanrip's default, max),
     tracks limits the rip to those track numbers (-l), and eject overrides
     the config's eject (a fast rip must not eject before it is checked).
+    no_cover keeps cyanrip from downloading one (-U).
     """
     opts = cfg["cyanrip"]
     args: list[str] = []
@@ -83,6 +95,8 @@ def cyanrip_args(cfg: dict[str, Any], *, device: str = "", release: str = "",
         args.append("-N")
     elif release:
         args += ["-R", release]
+    if no_cover:
+        args.append("-U")
     if tags:
         args += tag_args(tags)
     if info_only:
@@ -288,14 +302,14 @@ def remove_empty_dirs(root: Path) -> bool:
 def rip(cyanrip: str, cfg: dict[str, Any], work_dir: Path, *, device: str = "",
         release: str = "", no_musicbrainz: bool = False,
         tags: ManualTags | None = None, paranoia: str = "",
-        eject: bool | None = None) -> tuple[Path, Path | None]:
+        eject: bool | None = None, no_cover: bool = False) -> tuple[Path, Path | None]:
     """Rip the disc into the rip folder.
 
     Returns the album folder and, when cyanrip left other files next to it,
     the staging folder that still holds them.
     """
     cmd = [cyanrip] + cyanrip_args(cfg, device=device, release=release, no_musicbrainz=no_musicbrainz,
-                                   tags=tags, paranoia=paranoia, eject=eject)
+                                   tags=tags, paranoia=paranoia, eject=eject, no_cover=no_cover)
     with staging_dir(work_dir) as staging:
         _run_into(cmd, staging)
         album = find_album_dir(staging)
@@ -312,7 +326,8 @@ def _run_into(cmd: list[str], staging: Path) -> None:
     if code != 0:
         reason = explain(tail) or "\n  " + tr("(see cyanrip's output above)")
         if remove_empty_dirs(staging):
-            raise RipError(tr("cyanrip stopped (exit code {code}) before writing anything:", code=code) + reason)
+            raise RipError(tr("cyanrip stopped (exit code {code}) before writing anything:", code=code) + reason,
+                           cover=any(phrase in line for line in tail for phrase in _COVER_FAILED))
         raise RipError(tr("cyanrip failed (exit code {code}):", code=code) + reason + "\n"
                    + tr("Partial files are in {folder}", folder=staging))
 
@@ -350,7 +365,7 @@ SECURE_LOG_SUFFIX = " (secure re-rip)"
 
 def rerip(cyanrip: str, cfg: dict[str, Any], album: Path, work_dir: Path, tracks: list[int], *,
           device: str = "", release: str = "", no_musicbrainz: bool = False,
-          tags: ManualTags | None = None, eject: bool | None = None
+          tags: ManualTags | None = None, eject: bool | None = None, no_cover: bool = False
           ) -> tuple[list[Path], Path | None, Path | None]:
     """Rip tracks again with full paranoia and put them in place of the fast ones.
 
@@ -362,7 +377,7 @@ def rerip(cyanrip: str, cfg: dict[str, Any], album: Path, work_dir: Path, tracks
     left anything else there (as rip() does), else None.
     """
     cmd = [cyanrip] + cyanrip_args(cfg, device=device, release=release, no_musicbrainz=no_musicbrainz,
-                                   tags=tags, paranoia="max", tracks=tracks, eject=eject)
+                                   tags=tags, paranoia="max", tracks=tracks, eject=eject, no_cover=no_cover)
     replaced: list[Path] = []
     log = None
     with staging_dir(work_dir) as staging:
