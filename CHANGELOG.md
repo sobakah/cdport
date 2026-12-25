@@ -27,6 +27,7 @@ All notable changes to cdport are documented here. The format follows
   scrolling moved only the log behind it. The list now fits the window and scrolls by itself.
 - **MP3s with ID3v2.3 tags keep their year.** Saving one wrote the year in a way that players
   reading only ID3v2.3 don't know. Saving such a file again repairs it.
+- Double-clicking a folder in the page's folder list takes that folder, not one inside it.
 - Some choices and error reasons stayed English in German: the covers cdport offers, saving a
   measured drive offset, and why a file keeps its name or a tool doesn't start.
 - If cyanrip stops because the Cover Art Archive sent it something that isn't a picture, cdport

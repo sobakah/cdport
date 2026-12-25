@@ -363,6 +363,9 @@ function TagEditor({ question, onAnswer, onDirty }) {
   </div>`;
 }
 
+const isDoubleClick = (first, e) => e.detail > 0 && e.timeStamp - first.at < 500
+  && Math.hypot(e.clientX - first.x, e.clientY - first.y) < 6;
+
 // Folders to pick an album from: the browser cannot hand out paths, so
 // cdport lists them (only while it asks for a folder).
 function FolderPicker({ path, onPath, onPick, disabled }) {
@@ -372,6 +375,28 @@ function FolderPicker({ path, onPath, onPick, disabled }) {
     .then((l) => { setListing(l); setError(''); onPath(l.path); })
     .catch((err) => setError(err.message));
   useEffect(() => { load(path || ''); }, []);
+  // A double-click takes the folder, but its first click opens it at once and
+  // puts another list under the pointer: the second click counts for the
+  // folder of the first, whatever is there by then. (dblclick would name that.)
+  const first = useRef(null);
+  const pick = useRef(null);
+  pick.current = onPick;
+  useEffect(() => {
+    const second = (e) => {
+      const was = first.current;
+      first.current = null;
+      if (!was || !isDoubleClick(was, e)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      pick.current(was.path);
+    };
+    addEventListener('click', second, true);
+    return () => removeEventListener('click', second, true);
+  }, []);
+  const open = (e, target) => {
+    if (e.detail) first.current = { path: target, at: e.timeStamp, x: e.clientX, y: e.clientY };  // 0: the keyboard
+    load(target);
+  };
   if (!listing) return error ? html`<p class="line k-warn"><span class="mark">!</span>${error}</p>` : null;
   return html`<div class="stack-tight picker">
     <div class="row-wrap">
@@ -384,8 +409,8 @@ function FolderPicker({ path, onPath, onPick, disabled }) {
     </div>
     ${error && html`<p class="line k-warn"><span class="mark">!</span>${error}</p>`}
     <div class="folders">
-      ${listing.dirs.map((d) => html`<button class="list-row" type="button" key=${d.path} onClick=${() => load(d.path)}
-        onDblClick=${() => onPick(d.path)} disabled=${disabled}><${Icon} name="folder" /> ${d.name}</button>`)}
+      ${listing.dirs.map((d) => html`<button class="list-row" type="button" key=${d.path} onClick=${(e) => open(e, d.path)}
+        disabled=${disabled}><${Icon} name="folder" /> ${d.name}</button>`)}
       ${!listing.dirs.length && html`<p class="muted small pad-row">${tr('No subfolders.')}</p>`}
       ${listing.truncated && html`<p class="muted small pad-row">${tr('Only the first {count} folders are listed.', { count: 500 })}</p>`}
     </div>

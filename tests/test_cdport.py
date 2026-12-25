@@ -6216,3 +6216,11 @@ def test_an_id3v23_file_keeps_its_year_and_sort_names(tmp_path):
     raw = ID3(path, translate=False)
     assert raw.version[:2] == (2, 3) and "TDRC" not in raw
     assert raw["TYER"].text == ["2001"] and raw["TDAT"].text == ["0203"] and raw["TSOP"].text == ["Artist, Some"]
+
+
+def test_a_double_click_takes_the_folder_of_its_first_click():
+    """The first click opens the folder, so dblclick would name what is listed by then. Only the
+    script's text can be checked here; the clicks need a browser."""
+    script = (Path(web.__file__).parent / "static" / "app.js").read_text(encoding="utf-8")
+    assert "onDblClick" not in script
+    assert "pick.current(was.path)" in script and "addEventListener('click', second, true)" in script
