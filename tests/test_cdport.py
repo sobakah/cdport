@@ -6194,3 +6194,25 @@ def test_a_release_names_the_cue_sheet_also_in_an_unchanged_folder(tmp_path):
     result = tageditor.save(folder, tageditor.read_album(folder), tageditor.ReleaseNames(disc="2"))
     assert result["folder"] == str(folder)
     assert sorted(p.name for p in folder.iterdir()) == ["2.01 - Intro.flac", "Album CD2.cue", "Album CD2.log"]
+
+
+def test_an_id3v23_file_keeps_its_year_and_sort_names(tmp_path):
+    import shutil
+
+    from cdport import audiotags
+    from mutagen.id3 import ID3, TDAT, TIT2, TSOP, TYER
+    path = tmp_path / "a.mp3"
+    shutil.copy(Path(__file__).parent / "data" / "silence.mp3", path)
+    tags_there = ID3()
+    for frame in (TIT2(encoding=1, text="A"), TYER(encoding=1, text="2001"), TDAT(encoding=1, text="0203"),
+                  TSOP(encoding=1, text="Artist, Some")):
+        tags_there.add(frame)
+    tags_there.save(path, v2_version=3)
+    for title in ("B", "C"):                         # also a second save
+        audio = audiotags.open_file(path)
+        audio.set("title", [title])
+        audio.save()
+        assert audio.get("date") == ["2001-03-02"]   # as before the save
+    raw = ID3(path, translate=False)
+    assert raw.version[:2] == (2, 3) and "TDRC" not in raw
+    assert raw["TYER"].text == ["2001"] and raw["TDAT"].text == ["0203"] and raw["TSOP"].text == ["Artist, Some"]

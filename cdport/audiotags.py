@@ -319,6 +319,8 @@ _ID3_TIMESTAMP_NAMES = {"ORIGINALDATE", "RELEASEDATE", "TDEN", "TDTG"}
 
 # Picard's names for the IDs, in ID3's TXXX frames and MP4's freeform atoms.
 _ID_NAMES = {"MUSICBRAINZ_ALBUMID": "MusicBrainz Album Id", "MUSICBRAINZ_TRACKID": "MusicBrainz Track Id"}
+# What mutagen's update_to_v23 writes under other names (TYER, TDAT, TIME, TORY, IPLS).
+_ID3_CONVERTED = {"TDRC", "TDOR", "TIPL", "TMCL"}
 
 
 class Id3Tags(TagFile):
@@ -463,8 +465,23 @@ class Id3Tags(TagFile):
             tags.add(TXXX(encoding=3, desc=desc, text=[value]))
 
     def _save(self) -> None:
-        version = self.audio.tags.version[1] if self.audio.tags is not None else 4
-        self.audio.save(v2_version=3 if version == 3 else 4)
+        tags = self.audio.tags
+        if tags is None or tags.version[1] != 3:
+            self.audio.save(v2_version=4)
+            return
+        # mutagen turned the year's frames into ID3v2.4's (TDRC) when it read
+        # them, and writes them so: a 2.3 player then finds no year. Its way
+        # back also drops what 2.3 doesn't define (sort names, TMOO), which
+        # Picard and others write into 2.3 all the same: those stay.
+        before = list(tags.values())
+        tags.update_to_v23()
+        for frame in before:
+            if frame.FrameID not in _ID3_CONVERTED and frame.HashKey not in tags:
+                tags.add(frame)
+        try:
+            self.audio.save(v2_version=3)
+        finally:
+            tags.update_to_v24()  # as read, for whatever comes after
 
 
 # --- MP4 atoms: M4A ----------------------------------------------------------------------
