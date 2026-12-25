@@ -6236,3 +6236,49 @@ def test_an_album_moves_into_a_library_named_through_a_link(tmp_path):
     rip_folder.mkdir()
     with pytest.raises(library.MoveError, match="is not inside"):
         library.move_album(rip_folder, real / ".." / "Album", real)
+
+
+def test_lyrics_on_a_server_stop_from_the_page(page, monkeypatch):
+    stopped = []
+
+    class Server:
+        address = SERVER
+
+        def start_run(self, folder, romanize):
+            return {"run": "r1"}
+
+        def run(self, run_id, since):
+            return {"running": True, "rows": [], "count": 0}
+
+        def stop(self, run_id):
+            stopped.append(run_id)
+
+    ended = []
+
+    def flow(session):
+        try:
+            app._server_run(Server(), "Album", None)
+        except KeyboardInterrupt as exc:
+            ended.append(type(exc))
+        return 0 if ui.confirm("Still here?") else 1
+    monkeypatch.setattr(app, "run", flow)
+    monkeypatch.setattr(app, "SERVER_POLL_S", 30)
+    _http(page, "GET", "/")
+    _http(page, "GET", "/api/state?since=0")
+    front = page.run.front
+    assert _until(lambda: front.tool_running)
+    _, answer = _http(page, "POST", "/api/stop-tool", {})
+    assert answer == {"stopped": True} and _until(lambda: front.question is not None)
+    assert stopped == ["r1"] and ended == [KeyboardInterrupt]   # not Cancelled, which ends the whole run
+    assert not front.tool_running
+    _, answer = _http(page, "POST", "/api/stop-tool", {})       # nothing runs: nothing is left waiting to stop
+    assert answer == {"stopped": False}
+
+
+def _until(condition, seconds=5.0):
+    deadline = time.monotonic() + seconds
+    while time.monotonic() < deadline:
+        if condition():
+            return True
+        time.sleep(0.01)
+    return False

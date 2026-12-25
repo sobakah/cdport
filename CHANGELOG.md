@@ -30,6 +30,8 @@ All notable changes to cdport are documented here. The format follows
 - Double-clicking a folder in the page's folder list takes that folder, not one inside it.
 - A rip can be moved to a library folder typed by another path, such as `/home/…` where the library
   is in `/var/home/…`.
+- With lyrembed on a server:
+  - lyrics can be stopped on the page.
 - Some choices and error reasons stayed English in German: the covers cdport offers, saving a
   measured drive offset, and why a file keeps its name or a tool doesn't start.
 - If cyanrip stops because the Cover Art Archive sent it something that isn't a picture, cdport

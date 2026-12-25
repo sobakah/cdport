@@ -117,6 +117,7 @@ class WebFront(ui.Front):
         self.targets: tuple[str, ...] = ()
         self._jump: ui.Jump | None = None  # asked for while nothing was open: the next question or pause takes it
         self._pausing = False
+        self._interrupted = False  # interrupt_wait: for the running tool only
 
     # recording
     def _bump(self, event: dict) -> None:
@@ -129,6 +130,8 @@ class WebFront(ui.Front):
             if kind == "gap":
                 return
             event = {"id": len(self.events), "kind": kind, "text": text, **details}
+            if kind in ("tool_start", "tool_end"):
+                self._interrupted = False
             if kind == "tool_start":
                 event.update({"lines": [], "running": True, "code": None})
                 self._tool = event
@@ -269,15 +272,31 @@ class WebFront(ui.Front):
         with self._cond:
             self._pausing = True
             try:
-                if not self._stopping and self._jump is None:
-                    self._cond.wait_for(lambda: self._stopping or self._jump is not None, timeout=seconds)
+                def woken() -> bool:
+                    return self._stopping or self._interrupted or self._jump is not None
+                if not woken():
+                    self._cond.wait_for(woken, timeout=seconds)
             finally:
                 self._pausing = False
             if self._stopping:
                 raise Cancelled()
+            if self._interrupted:
+                self._interrupted = False
+                raise KeyboardInterrupt
             if self._jump is not None:
                 jump, self._jump = self._jump, None
                 raise jump
+
+    def interrupt_wait(self) -> bool:
+        """Stop a tool that is no process here (lyrembed on a server): the
+        flow's wait for it raises KeyboardInterrupt, as Ctrl+C would, now or
+        at its next pause. False when no tool is running."""
+        with self._cond:
+            if not self.tool_running:
+                return False
+            self._interrupted = True
+            self._cond.notify_all()
+            return True
 
     def navigation(self, album: dict | None, targets: tuple[str, ...]) -> None:
         with self._cond:
@@ -797,7 +816,7 @@ class _Handler(BaseHTTPRequestHandler):
                 raise ApiError(409, tr("cdport is not asking for a folder."))
             return folder_listing((query.get("path") or [""])[0], run.session)
         if method == "POST" and path == "/api/stop-tool":
-            return {"stopped": proc.interrupt_tool()}
+            return {"stopped": proc.interrupt_tool() or front.interrupt_wait()}
         if method == "POST" and path == "/api/quit":
             if front.finished is not None:
                 return {"ok": True}
