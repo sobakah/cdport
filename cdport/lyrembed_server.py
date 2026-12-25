@@ -22,6 +22,7 @@ library folder, which is then the server's root.
 
 from __future__ import annotations
 
+import http.client
 import json
 import urllib.error
 import urllib.request
@@ -70,7 +71,8 @@ class Server:
             request.add_header("Content-Type", "application/json")
         try:
             status, raw = (self._send or _urlopen)(request, TIMEOUT_S)
-        except (urllib.error.URLError, OSError) as exc:
+        # An answer cut off halfway is an HTTPException, not an OSError.
+        except (urllib.error.URLError, OSError, http.client.HTTPException) as exc:
             reason = getattr(exc, "reason", exc)
             raise ServerError(tr("{server} does not answer: {reason}", server=self.address, reason=reason)) from exc
         try:

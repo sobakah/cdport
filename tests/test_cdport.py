@@ -6319,3 +6319,12 @@ def test_a_rip_moved_outside_the_library_gets_its_lyrics_here(nas, tmp_path, mon
     assert ran == [(nas.album, None)]     # the one on this computer, still in the rip folder
     assert "lyrics" in album.done and album.folder == elsewhere / "Album" and nas.fake.calls == []
     assert "is outside the music library" in capsys.readouterr().out
+
+
+def test_a_server_answer_cut_off_halfway_is_a_server_error():
+    import http.client
+
+    def send(request, timeout):
+        raise http.client.IncompleteRead(b"{")
+    with pytest.raises(lyrembed_server.ServerError, match="does not answer"):
+        lyrembed_server.Server(SERVER, SERVER_KEY, send=send).info()

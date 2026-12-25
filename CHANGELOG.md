@@ -34,6 +34,7 @@ All notable changes to cdport are documented here. The format follows
   - lyrics can be stopped on the page.
   - an album whose folder is renamed in the tag editor stays listed until it has its lyrics.
   - a rip moved to a folder outside the library gets its lyrics from the lyrembed on this computer.
+  - an answer cut off halfway no longer ends cdport; you can try again.
 - Some choices and error reasons stayed English in German: the covers cdport offers, saving a
   measured drive offset, and why a file keeps its name or a tool doesn't start.
 - If cyanrip stops because the Cover Art Archive sent it something that isn't a picture, cdport
